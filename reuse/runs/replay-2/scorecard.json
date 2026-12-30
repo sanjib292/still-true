@@ -1,0 +1,47 @@
+{
+  "engine": "http://localhost:4747/mcp",
+  "question": "what is the memory limit of a Worker",
+  "written_at": "2026-12-30T15:40:56.262Z",
+  "promises": [
+    {
+      "id": "offers",
+      "kept": true,
+      "evidence": "engine lists find, inspect and open"
+    },
+    {
+      "id": "sourced",
+      "kept": true,
+      "evidence": "answer gives the web address https://developers.cloudflare.com/workers/platform/limits/ and the date 2026-02-17"
+    },
+    {
+      "id": "small",
+      "kept": true,
+      "evidence": "longest find answer is 702 characters (limit 2,500)"
+    },
+    {
+      "id": "backed",
+      "kept": true,
+      "evidence": "open for cloudflare:fbc4e0066a24 returned the quoted words \"Limit: Memory per isolate | Value: 128 MB\""
+    },
+    {
+      "id": "honest",
+      "kept": true,
+      "evidence": "made-up product gets \"NOT FOUND. No single line covers the question. Not covered: zqaf39a9, product. C…\""
+    },
+    {
+      "id": "outline",
+      "kept": true,
+      "evidence": "inspect lists 33 lines in 1862 characters (limit under 6,000)"
+    },
+    {
+      "id": "steady",
+      "kept": true,
+      "evidence": "the same question twice gave identical answers"
+    },
+    {
+      "id": "quick",
+      "kept": true,
+      "evidence": "all 7 calls answered within 5 s; slowest find (same question again) 257 ms"
+    }
+  ]
+}

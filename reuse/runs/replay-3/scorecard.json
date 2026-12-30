@@ -1,0 +1,56 @@
+{
+  "engine": "http://localhost:4747/mcp",
+  "question": "what is the memory limit of a Worker",
+  "made_up_question": "what is the memory limit of a Worker for Nidolo?",
+  "written_at": "2026-12-30T15:40:56.301Z",
+  "promises": [
+    {
+      "id": "offers",
+      "promise": "the engine lists find, inspect and open",
+      "kept": true,
+      "evidence": "listed: find, check, inspect, open"
+    },
+    {
+      "id": "sourced",
+      "promise": "an answer from find carries a web address and a date",
+      "kept": true,
+      "evidence": "web address https://developers.cloudflare.com/workers/platform/limits/, date 2026-02-17"
+    },
+    {
+      "id": "small",
+      "promise": "an answer from find is at most 2,500 characters",
+      "kept": true,
+      "evidence": "702 characters (limit 2500)"
+    },
+    {
+      "id": "backed",
+      "promise": "the words find quotes come back when open is called for that line",
+      "kept": true,
+      "evidence": "open of cloudflare:fbc4e0066a24 shows \"Limit: Memory per isolate | Value: 128 MB\""
+    },
+    {
+      "id": "honest",
+      "promise": "a question about a product that does not exist gets a plain \"not found\"",
+      "kept": true,
+      "evidence": "asked \"what is the memory limit of a Worker for Nidolo?\" and got: NOT FOUND. No single line covers the question. Not covered: nidolo. Closest page: https://developers..."
+    },
+    {
+      "id": "outline",
+      "promise": "inspect lists the parts of a page and stays under 6,000 characters",
+      "kept": true,
+      "evidence": "32 parts listed, 1862 characters (must be under 6000)"
+    },
+    {
+      "id": "steady",
+      "promise": "the same question twice gives the same answer",
+      "kept": true,
+      "evidence": "same answer both times (702 characters)"
+    },
+    {
+      "id": "quick",
+      "promise": "every call answers within 5 seconds",
+      "kept": true,
+      "evidence": "7 calls, slowest 280 ms (call open), limit 5000 ms"
+    }
+  ]
+}

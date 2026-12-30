@@ -1,0 +1,48 @@
+{
+  "engine": "http://localhost:4747/mcp",
+  "question": "what is the memory limit of a Worker",
+  "honest_question": "what is Twmfkrv",
+  "written_at": "2026-12-30T15:41:16.277Z",
+  "promises": [
+    {
+      "id": "offers",
+      "kept": true,
+      "evidence": "tool list has find, inspect, open"
+    },
+    {
+      "id": "sourced",
+      "kept": true,
+      "evidence": "web address https://developers.cloudflare.com/workers/platform/limits/; date 2026-02-17"
+    },
+    {
+      "id": "small",
+      "kept": true,
+      "evidence": "find answer is 702 characters (limit 2500)"
+    },
+    {
+      "id": "backed",
+      "kept": true,
+      "evidence": "open of cloudflare:fbc4e0066a24 returns \"Limit: Memory per isolate | Value: 128 MB\""
+    },
+    {
+      "id": "honest",
+      "kept": true,
+      "evidence": "\"what is Twmfkrv\" gets a plain not found"
+    },
+    {
+      "id": "outline",
+      "kept": true,
+      "evidence": "outline is 1862 characters (limit under 6000) and lists 30 line ids"
+    },
+    {
+      "id": "steady",
+      "kept": true,
+      "evidence": "the same question twice gave the same answer"
+    },
+    {
+      "id": "quick",
+      "kept": true,
+      "evidence": "8 calls, slowest 79 ms (limit 5000 ms)"
+    }
+  ]
+}

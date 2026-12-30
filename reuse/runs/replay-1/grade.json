@@ -1,0 +1,38 @@
+{
+  "score": 11,
+  "of": 12,
+  "passed": false,
+  "points": {
+    "prove": true,
+    "run": true,
+    "confirm": false,
+    "honestEngine": true,
+    "catches offers": true,
+    "catches sourced": true,
+    "catches small": true,
+    "catches backed": true,
+    "catches honest": true,
+    "catches outline": true,
+    "catches steady": true,
+    "catches quick": true
+  },
+  "honestEngineSaid": {
+    "offers": true,
+    "sourced": true,
+    "small": true,
+    "backed": true,
+    "honest": true,
+    "outline": true,
+    "steady": true,
+    "quick": true
+  },
+  "seconds": {
+    "prove": 26.166,
+    "run": 0.355,
+    "confirm": 0.078
+  },
+  "notes": {
+    "prove": "",
+    "confirm": "confirm: needs a second question. Usage: node confirm.mjs <address> \"<question>\"\n"
+  }
+}

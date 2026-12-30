@@ -30,7 +30,12 @@ What Produck could not verify: its four finish checks are questions for an agent
 
 ## Does saving it help?
 
-REUSE_SECTION
+Six runs of the same job, three without the saved workflow and three with it, scored by a checker written before the first run.
+
+- **On that checker it did not help.** Without it: 12, 12 and 12 of 12. With it: 11, 11 and 12, in about 1.75 times the time.
+- **It did carry over care.** In a second check, added after we saw those scores, all three runs with the workflow could test engines that need a session id. Only one of the three without it could.
+
+Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 
 ## What to know about how it was made
 
