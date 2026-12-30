@@ -12,7 +12,8 @@
     "index": "node src/build-index.ts",
     "start": "node src/server.ts",
     "build": "node src/build.ts",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "record": "node src/record.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

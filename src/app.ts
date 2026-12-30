@@ -1,6 +1,7 @@
 import type { Engine, Role } from './engine.ts';
 import { checkLive, needsLive } from './checker.ts';
 import { answer } from './mcp.ts';
+import { complete, type Recorded } from './recorded.ts';
 import { Router } from './router.ts';
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
@@ -19,7 +20,7 @@ export function limiter(perMinute: number, now = Date.now): (who: string) => boo
 }
 
 /** Takes a web Request and gives a web Response, so it runs on Node and on any host. */
-export function createApp(engine: Engine, router = new Router({ key: undefined }), allow = limiter(120), allowLive = limiter(20)): (request: Request) => Promise<Response> {
+export function createApp(engine: Engine, router = new Router({ key: undefined }), allow = limiter(120), allowLive = limiter(20), recorded: Recorded = {}): (request: Request) => Promise<Response> {
   const json = (body: unknown, status = 200, more: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...more } });
   const problem = (status: number, message: string, more: Record<string, string> = {}): Response => json({ error: message }, status, more);
   return async (request) => {
@@ -35,7 +36,7 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       if (body.length > 20_000) return problem(413, 'That message is too long.');
       let message: unknown;
       try { message = JSON.parse(body); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That is not valid JSON.' } }, 400); }
-      const reply = await answer(engine, router, message as Parameters<typeof answer>[2], () => allowLive(who));
+      const reply = await answer(engine, router, message as Parameters<typeof answer>[2], () => allowLive(who), recorded);
       return reply ? json(reply) : new Response(null, { status: 202 });
     }
     if (request.method !== 'GET') return problem(405, 'Use GET.', { allow: 'GET' });
@@ -59,9 +60,9 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       const input = text('claim');
       if (!input || input.length > LONGEST) return problem(400, `Add ?claim= with a statement under ${LONGEST} characters.`);
       if (!allowLive(who)) return problem(429, 'That is more than 20 live checks in a minute. Wait a minute and try again.', { 'retry-after': '60' });
-      const live = await checkLive(engine, router, input);
-      // A full answer may be kept for ten minutes. One with a failed service is always asked again.
-      return json(live, 200, { 'cache-control': live.steps.every((step) => step.ok || step.covered) ? 'public, max-age=60, s-maxage=600' : 'no-store' });
+      const live = await checkLive(engine, router, input, undefined, recorded);
+      // A full answer may be shared for an hour, which also saves credits. One with a failed service is always asked again.
+      return json(live, 200, { 'cache-control': !live.saved && (complete(live) || !live.steps.length) ? 'public, max-age=60, s-maxage=3600' : 'no-store' });
     }
     if (path === '/api/inspect') {
       const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkLive, packageOf, stillRepeating } from '../src/checker.ts';
 import { Engine } from '../src/engine.ts';
+import { loadRecorded, nameOf, EXAMPLES, orSaved } from '../src/recorded.ts';
 import { Router, RouterError } from '../src/router.ts';
+import { sayLive } from '../src/speak.ts';
 
 type Handler = (endpoint: string, body: any, nth: number) => { status?: number; body?: unknown; headers?: Record<string, string>; hang?: boolean };
 /** A pretend Produck that can be slow, busy, broken or honest. */
@@ -160,4 +162,22 @@ test('a known project skips the search, and npm stands in when the release servi
   assert.deepEqual(live.steps.filter((step) => /release/.test(step.job)).map((step) => [step.service, step.ok, step.covered]), [['forge', false, 'npm'], ['npm', true, '']]);
   const none = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0', async () => null);
   assert.equal(none.verdict, 'unchecked');
+});
+
+test('a saved answer is used only when a service fails, and never called live', async () => {
+  const say = 'lamplight 15.5.0 has no known vulnerabilities';
+  const good1 = await checkLive(engine, pretend(good).router, say);
+  const recorded = { [nameOf(`${say}.`)]: good1 };
+  assert.equal((await checkLive(engine, pretend(good).router, say, undefined, recorded)).saved, undefined);
+  const down = await checkLive(engine, pretend(() => ({ status: 503 })).router, say, async () => null, recorded);
+  assert.ok(down.saved && down.steps.every((step) => step.old));
+  assert.match(down.summary, /^Saved answer from /);
+  assert.match(sayLive(down), /Not live\. Saved answer/);
+  assert.doesNotMatch(sayLive(down), /Asked .* live at/);
+  assert.equal((await checkLive(engine, pretend(() => ({ status: 503 })).router, 'lamplight 15.4.0 has no known vulnerabilities', async () => null, recorded)).saved, undefined);
+  assert.equal(orSaved(down, 'constructor', recorded), down);
+});
+test('every example has a real saved answer', () => {
+  const recorded = loadRecorded();
+  for (const statement of EXAMPLES) assert.ok(recorded[nameOf(statement)]?.steps.every((step) => step.ok && !step.old && step.at.startsWith('20')), statement);
 });

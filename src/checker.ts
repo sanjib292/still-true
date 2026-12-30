@@ -2,6 +2,7 @@ import type { Checked, Engine } from './engine.ts';
 import { flat, KNOWN, npmLatest } from './known.ts';
 import { covers, holes, judgeRelease, need, newer, releases, type Hole, type Need, type Release } from './live.ts';
 import { RouterError, type Reply, type Route, type Router } from './router.ts';
+import { orSaved, type Recorded } from './recorded.ts';
 import { sameValue, squash, values, words } from './text.ts';
 
 /** One live service that was asked, and what came of it. */
@@ -36,6 +37,8 @@ export interface Live {
   /** Pages to read when the docs we hold do not cover the statement. */
   reading: { url: string; site: string; title: string }[];
   steps: Step[];
+  /** Set when no service answered and this is an answer we saved earlier: the time it was given. */
+  saved?: string;
 }
 
 interface Repo { owner: string; repo: string; language: string; url: string }
@@ -229,7 +232,8 @@ async function askWeb(router: Router, checked: Checked, statement: string): Prom
 /** Whether a statement needs a live service to be settled at all. */
 export const needsLive = (statement: string): boolean => need(statement) !== null;
 
-export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest): Promise<Live> {
+export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest, recorded: Recorded = {}): Promise<Live> {
   const wanted = need(statement);
-  return wanted ? askServices(router, wanted, statement, npm) : askWeb(router, engine.check(statement), statement);
+  const live = await (wanted ? askServices(router, wanted, statement, npm) : askWeb(router, engine.check(statement), statement));
+  return orSaved(live, statement, recorded);
 }

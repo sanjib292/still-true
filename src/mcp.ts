@@ -1,5 +1,6 @@
 import type { Engine, Role } from './engine.ts';
 import { checkLive, needsLive } from './checker.ts';
+import type { Recorded } from './recorded.ts';
 import type { Router } from './router.ts';
 import { sayChecked, sayFound, sayLive } from './speak.ts';
 
@@ -30,7 +31,7 @@ const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 interface Call { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> }
 
 /** One message in, one message out. `null` means the message needs no answer. */
-export async function answer(engine: Engine, router: Router, message: Call, mayAskLive: () => boolean = () => true): Promise<object | null> {
+export async function answer(engine: Engine, router: Router, message: Call, mayAskLive: () => boolean = () => true, recorded: Recorded = {}): Promise<object | null> {
   const id = message.id ?? null;
   const ok = (result: object): object => ({ jsonrpc: '2.0', id, result });
   const fail = (code: number, text: string): object => ({ jsonrpc: '2.0', id, error: { code, message: text } });
@@ -67,7 +68,7 @@ export async function answer(engine: Engine, router: Router, message: Call, mayA
         const fromDocs = needsLive(claim) ? null : sayChecked(engine.check(claim));
         if (!router.on && fromDocs) return say(fromDocs);
         if (!mayAskLive()) return say([fromDocs, 'NOT CHECKED LIVE. That is more than 20 live checks in a minute.'].filter(Boolean).join('\n'), !fromDocs);
-        return say([fromDocs, sayLive(await checkLive(engine, router, claim))].filter(Boolean).join('\n'));
+        return say([fromDocs, sayLive(await checkLive(engine, router, claim, undefined, recorded))].filter(Boolean).join('\n'));
       }
       if (params['name'] === 'inspect') {
         const page = engine.inspect(text('url'), text('query'));

@@ -52,7 +52,7 @@ Ask web search how large a paid Cloudflare Worker can be, and pages still say 10
 1. **Limits, defaults and prices** come from the docs' own history: 3,431 pages from Cloudflare, Docker, Next.js, React and Supabase, with every edit since January 2025. Each line knows when it arrived and what it replaced.
 2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. The release job asks for GitHub by name. The security and web jobs only describe what they need, and today Produck's search leads them to OSV and Tavily.
 3. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
-4. **When a service fails** it tries once more, then the next service. If nothing answers, the verdict is "not checked", never "safe". For well known packages, the npm registry is asked directly as a backup, and the page says so.
+4. **When a service fails** it tries once more, then the next service. If nothing answers, the verdict is "not checked", never "safe". For well known packages, the npm registry is asked directly as a backup, and the page says so. For five example statements we ship [the real answers we got](data/recorded.json), with their time. They show only when the services don't answer, and always say "not live".
 
 No AI model decides what is true. The rules are in the code: [the docs check](src/engine.ts), [the live check](src/checker.ts), [the router](src/router.ts).
 
@@ -87,7 +87,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-49 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+51 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
@@ -116,6 +116,7 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 - 33 of 200 current figures were not confirmed. It leans towards doubt.
 - Other products are recognised from a list of names we wrote by hand. A name that isn't on it can still be matched to the wrong page.
 - "Still repeating" means the page gives the old figure and never the new one, in the text the search service returned. Read the page before you blame it.
+- Live checks have a daily cap, so visitors can't use up the credits. On serverless hosting each running copy counts for itself, so the real total can be higher than the number we set.
 - GitHub limits calls without an account, and that limit is shared. When it is used up you see "not checked", or the last good answer with its time.
 
 ## Credits

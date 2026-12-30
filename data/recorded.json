@@ -1,0 +1,233 @@
+{
+ "express 4.17.1 has no known vulnerabilities": {
+  "verdict": "says_otherwise",
+  "summary": "No. express 4.17.1 has 2 known security holes. 4.20.0 fixes them all.",
+  "evidence": [
+   {
+    "when": "2024-03-25",
+    "line": "Express.js Open Redirect in malformed URLs. Rated moderate. Fixed in 4.19.2.",
+    "url": "https://osv.dev/vulnerability/GHSA-rv95-896h-c2vc",
+    "label": "GHSA-rv95-896h-c2vc"
+   },
+   {
+    "when": "2024-09-10",
+    "line": "express vulnerable to XSS via response.redirect(). Rated low. Fixed in 4.20.0.",
+    "url": "https://osv.dev/vulnerability/GHSA-qw6h-vgh9-j6wx",
+    "label": "GHSA-qw6h-vgh9-j6wx"
+   }
+  ],
+  "swap": {
+   "from": "no known vulnerabilities",
+   "to": "2 known security holes"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "Latest release",
+    "ok": true,
+    "service": "GitHub",
+    "route": "GET /repos/{owner}/{repo}/releases/latest",
+    "passed": [
+     "Finnhub needs an account"
+    ],
+    "note": "It is 5.3.0, released on 2026-10-09.",
+    "link": "https://github.com/expressjs/express/releases/tag/v5.3.0",
+    "tries": 1,
+    "ms": 2507,
+    "at": "2026-12-30T16:26:25.499Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "Security holes in 4.17.1",
+    "ok": true,
+    "service": "OSV",
+    "route": "POST /v1/query",
+    "passed": [
+     "Exa needs an account",
+     "OpenAlex needs an account"
+    ],
+    "note": "The npm package express has 2 known security holes.",
+    "link": "https://osv.dev/vulnerability/GHSA-rv95-896h-c2vc",
+    "tries": 1,
+    "ms": 4249,
+    "at": "2026-12-30T16:26:27.219Z",
+    "old": false,
+    "covered": ""
+   }
+  ]
+ },
+ "workers can run on 3 toasters": {
+  "verdict": null,
+  "summary": "",
+  "evidence": [],
+  "swap": null,
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "Pages about it on the web",
+    "ok": true,
+    "service": "Tavily",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API needs an account",
+     "Firecrawl needs an account"
+    ],
+    "note": "No page covers the same words either.",
+    "link": null,
+    "tries": 1,
+    "ms": 6650,
+    "at": "2026-12-30T16:26:34.161Z",
+    "old": false,
+    "covered": ""
+   }
+  ]
+ },
+ "a worker on the paid plan can be up to 10 mb": {
+  "verdict": null,
+  "summary": "",
+  "evidence": [],
+  "swap": null,
+  "repeating": [
+   {
+    "url": "https://dev.to/alexmyronov/cloudflare-workers-new-age-computing-40k0",
+    "site": "dev.to",
+    "quote": "A Worker's code size is limited to 3 MB after compression on the free plan and 10 MB on the paid plan."
+   },
+   {
+    "url": "https://community.cloudflare.com/t/cloudflare-pages-ci-cd-deploy-error-your-worker-exceeded-the-size-limit-of-3-mib/800436",
+    "site": "community.cloudflare.com",
+    "quote": "Please upgrade to a paid plan to deploy Workers up to 10 MiB."
+   }
+  ],
+  "reading": [],
+  "steps": [
+   {
+    "job": "The same thing on the web",
+    "ok": true,
+    "service": "Tavily",
+    "route": "POST /search",
+    "passed": [
+     "Firecrawl needs an account",
+     "Spotify Web API needs an account"
+    ],
+    "note": "2 of 5 pages still give the old figure.",
+    "link": null,
+    "tries": 1,
+    "ms": 2827,
+    "at": "2026-12-30T16:26:37.053Z",
+    "old": false,
+    "covered": ""
+   }
+  ]
+ },
+ "the latest version of next.js is 16.4": {
+  "verdict": "was_true",
+  "summary": "Not any more. The latest release is 16.5.3.",
+  "evidence": [
+   {
+    "when": "2026-12-17",
+    "line": "Next.js 16.5.3 is the latest release.",
+    "url": "https://github.com/vercel/next.js/releases/tag/v16.5.3",
+    "label": "See the release"
+   }
+  ],
+  "swap": {
+   "from": "16.4",
+   "to": "16.5.3"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "Latest release",
+    "ok": true,
+    "service": "GitHub",
+    "route": "GET /repos/{owner}/{repo}/releases/latest",
+    "passed": [
+     "Finnhub needs an account"
+    ],
+    "note": "It is 16.5.3, released on 2026-12-17.",
+    "link": "https://github.com/vercel/next.js/releases/tag/v16.5.3",
+    "tries": 1,
+    "ms": 528,
+    "at": "2026-12-30T16:26:37.586Z",
+    "old": false,
+    "covered": ""
+   }
+  ]
+ },
+ "lodash 4.17.20 has no known vulnerabilities": {
+  "verdict": "says_otherwise",
+  "summary": "No. lodash 4.17.20 has 4 known security holes. 4.18.0 fixes them all.",
+  "evidence": [
+   {
+    "when": "2021-05-06",
+    "line": "Command Injection in lodash. Rated high. Fixed in 4.17.21.",
+    "url": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm",
+    "label": "GHSA-35jh-r3h4-6jhm"
+   },
+   {
+    "when": "2022-01-06",
+    "line": "Regular Expression Denial of Service (ReDoS) in lodash. Rated moderate. Fixed in 4.17.21.",
+    "url": "https://osv.dev/vulnerability/GHSA-29mw-wpgm-hmr9",
+    "label": "GHSA-29mw-wpgm-hmr9"
+   },
+   {
+    "when": "2026-01-21",
+    "line": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions. Rated moderate. Fixed in 4.17.23.",
+    "url": "https://osv.dev/vulnerability/GHSA-xxjr-mmjv-4gpg",
+    "label": "GHSA-xxjr-mmjv-4gpg"
+   },
+   {
+    "when": "2026-04-01",
+    "line": "lodash vulnerable to Code Injection via `_.template` imports key names. Rated high. Fixed in 4.18.0.",
+    "url": "https://osv.dev/vulnerability/GHSA-r5fr-rjxr-66jc",
+    "label": "GHSA-r5fr-rjxr-66jc"
+   }
+  ],
+  "swap": {
+   "from": "no known vulnerabilities",
+   "to": "4 known security holes"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "Latest release",
+    "ok": true,
+    "service": "GitHub",
+    "route": "GET /repos/{owner}/{repo}/releases/latest",
+    "passed": [
+     "Finnhub needs an account"
+    ],
+    "note": "It is 4.18.1, released on 2026-04-01.",
+    "link": "https://github.com/lodash/lodash/releases/tag/4.18.1",
+    "tries": 1,
+    "ms": 532,
+    "at": "2026-12-30T16:26:38.118Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "Security holes in 4.17.20",
+    "ok": true,
+    "service": "OSV",
+    "route": "POST /v1/query",
+    "passed": [
+     "OpenAlex needs an account",
+     "Exa needs an account"
+    ],
+    "note": "The npm package lodash has 4 known security holes.",
+    "link": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm",
+    "tries": 1,
+    "ms": 677,
+    "at": "2026-12-30T16:26:38.262Z",
+    "old": false,
+    "covered": ""
+   }
+  ]
+ }
+}
