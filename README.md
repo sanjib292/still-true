@@ -1,6 +1,8 @@
 # Still True
 
-**Your coding agent learned the docs a year ago. Still True tells it what has changed since.**
+**Still True is a search engine for coding agents that answers one question: is what I already believe still true?**
+
+Your agent learned the docs a year ago. This tells it what has changed since.
 
 Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If our docs don't speak for something, you get no verdict instead of a guess.
 
@@ -13,7 +15,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 | | |
 | --- | --- |
-| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but reads 8 times more. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
+| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but reads 8 times more, and an agent only searches when it has a doubt. Opus never said it was unsure. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
 | **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 171 and gave no verdict on 24. Looking for the figure on the right page, the obvious way to check, passes 28. |
 | **120 of 120** | trick statements about other products left without a verdict. Two other models wrote them after the code was fixed, and they were run once. |
 
