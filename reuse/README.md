@@ -1,6 +1,6 @@
 # Does the saved workflow help? Six runs, one checker
 
-Three cold runs get the request in `engine-test/REQUEST.md` and nothing else. Three replays get the same request plus the saved workflow. Same model, same empty folder, same engine.
+Three cold runs get the request in `engine-test/REQUEST.md` and nothing else. Three replays get the same request plus the saved workflow. Same model, same empty folder, same engine. The workflow is the text Produck returns when it is loaded, pasted under the request: [`saved-workflow.md`](saved-workflow.md), with our home folder name removed.
 
 `grade.mjs` was written and committed before the first run. The agent never sees it. It counts twelve points:
 
