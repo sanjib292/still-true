@@ -136,6 +136,11 @@ function markUp(item) {
   return [el('span', { className: 'unsure' }, statement)];
 }
 
+/** Every time on the page is Indian time, with its name, so a day and an hour always belong together. */
+const IST = 'Asia/Kolkata';
+const clock = (iso) => `${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: IST })} IST`;
+const moment = (iso, about) => `${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: IST })}, ${about ? 'about ' : ''}${clock(iso)}`;
+const WHY = { opening: 'Saved, so that opening this page uses no search credits.', credits: 'Not live. The free credits for web search are used up, so this is a saved answer.', failure: 'Not live. A service didn’t answer just now, so this is a saved answer.' };
 const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
 /** Which live services were asked, what each said, and which ones failed. */
 function asked(item) {
@@ -143,21 +148,20 @@ function asked(item) {
   if (item.state === 'failed') return el('div', { className: 'live' }, el('p', { className: 'help' }, item.problem), again(item));
   if (!item.live?.steps.length) return item.data.answer ? el('p', { className: 'live none' }, 'No live service was needed. The docs answered this.') : null;
   const { steps, repeating, reading, run } = item.live;
-  const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return el('div', { className: 'live' },
-    repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
+    repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, item.live.saved ? 'Still going around on the web when we looked:' : 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
     reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, run ? `${run.maker}’s own pages give no line that settles this, so read them yourself:` : 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
-    el('p', { className: 'heading' }, item.live.saved ? `Not live. The services didn’t answer just now, so this is what they said on ${day(item.live.saved.slice(0, 10))}` : steps.some((step) => step.ok && step.service !== 'npm') ? 'Found and called live through Produck' : 'Asked live'),
+    el('p', { className: 'heading' }, item.live.saved ? `${WHY[item.live.savedFor] ?? WHY.failure} Produck’s services gave it on ${moment(item.live.saved, item.live.about)}.` : steps.some((step) => step.ok && step.service !== 'npm') ? 'Found and called live through Produck' : 'Asked live'),
     run?.services ? el('p', { className: 'run' }, `One run on Produck’s router looked at ${run.services} services, skipped ${run.skipped.length} and made ${run.calls} calls in ${(run.ms / 1000).toFixed(1)} seconds.`) : null,
     el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok || step.covered ? '' : 'broken' },
       el('span', { className: 'who' }, step.service || 'No answer'),
       step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
-        el('span', { className: 'how' }, step.ok ? (step.old ? `${item.live.saved ? 'Saved' : 'The service is busy, so this is its'} answer from ${item.live.saved ? `${day(step.at.slice(0, 10))}, ` : ''}${clock(step.at)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly, not through Produck.' : how(step)}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
+        el('span', { className: 'how' }, step.ok ? (step.old ? `${item.live.saved ? 'Saved answer' : 'The service is busy, so this is its answer'} from ${moment(step.at, item.live.about)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly, not through Produck.' : how(step)}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
     item.live.saved || steps.some((step) => !step.ok && !step.covered) ? again(item) : null);
 }
 /** How this service was picked: what Produck offered, what we skipped, and the call we made. */
 const how = (step) => `Produck’s search offered it${step.passed?.length ? `. Skipped: ${step.passed.map((reason) => reason.replace(' needs an account', ' (needs an account)')).join(', ')}` : ''}. Called ${step.route}.`;
-const again = (item) => el('button', { type: 'button', className: 'again', onclick: () => item.ask() }, 'Ask again');
+const again = (item) => el('button', { type: 'button', className: 'again', onclick: () => item.ask() }, item.live?.savedFor === 'opening' ? 'Ask live now' : 'Ask again');
 
 function facts({ live }) {
   if (!live?.evidence.length) return null;
@@ -183,7 +187,7 @@ function overall(all) {
 }
 
 /** Shows what the docs settle at once, then fills in each live answer as it arrives. */
-function showChecks(all, mine) {
+function showChecks(all, mine, opening) {
   const title = el('p', { className: 'verdict' });
   for (const item of all) {
     item.mark = el('span');
@@ -195,11 +199,11 @@ function showChecks(all, mine) {
       item.box.replaceChildren(...block(item, all.length === 1));
       title.textContent = overall(all);
     };
-    item.ask = async () => {
+    item.ask = async (opening = false) => {
       item.state = 'waiting';
       item.draw();
       try {
-        item.live = await call(`/api/live?claim=${encodeURIComponent(item.statement.slice(0, 400))}`);
+        item.live = await call(`/api/live?claim=${encodeURIComponent(item.statement.slice(0, 400))}${opening ? '&opening=1' : ''}`);
         item.state = 'done';
       } catch (error) {
         item.state = 'failed';
@@ -212,7 +216,7 @@ function showChecks(all, mine) {
   marked.hidden = false;
   box.hidden = true;
   for (const item of all) {
-    if (item.data.verdict === 'pending' || (about.live && ((item.data.verdict === 'was_true' && item.data.was?.next) || item.data.verdict === 'not_found'))) void item.ask();
+    if (item.data.verdict === 'pending' || (about.live && ((item.data.verdict === 'was_true' && item.data.was?.next) || item.data.verdict === 'not_found'))) void item.ask(opening);
     else item.draw();
   }
   const read = all.filter(({ data }) => data.answer);
@@ -253,7 +257,7 @@ let turn = 0;
 let about = { live: false };
 const asking = fetch('/api/about').then((response) => (response.ok ? response.json() : Promise.reject())).then((data) => { about = data; return data; });
 asking.catch(() => {});
-async function ask(text) {
+async function ask(text, opening = false) {
   const mine = ++turn;
   box.hidden = false;
   marked.hidden = true;
@@ -266,7 +270,7 @@ async function ask(text) {
     if (!parts.length) throw Object.assign(new Error('Write a full sentence, such as “Workers have a memory limit of 128 MB”.'), { plain: true });
     const shown = parts.length === 1 && isQuestion(parts[0])
       ? showFind(await call(`/api/find?q=${encodeURIComponent(parts[0])}`))
-      : await asking.catch(() => {}).then(() => Promise.all(parts.map(async (statement) => ({ statement, data: await call(`/api/check?claim=${encodeURIComponent(statement.slice(0, 400))}`) })))).then((all) => () => showChecks(all, mine));
+      : await asking.catch(() => {}).then(() => Promise.all(parts.map(async (statement) => ({ statement, data: await call(`/api/check?claim=${encodeURIComponent(statement.slice(0, 400))}`) })))).then((all) => () => showChecks(all, mine, opening));
     if (mine !== turn) return;
     clearTimeout(wait);
     result.replaceChildren(...(typeof shown === 'function' ? shown() : shown).filter(Boolean));
@@ -310,7 +314,7 @@ fit();
 const first = new URLSearchParams(location.search).get('s');
 if (first) box.value = first.slice(0, 1200);
 fit();
-ask(box.value);
+ask(box.value, !first);
 
 asking.then((about) => {
   const names = about.sources.map((source) => source.name);
@@ -319,7 +323,7 @@ asking.then((about) => {
     el('span', {}, el('span', { className: 'said' }, ...compare(change.before, change.after).map((part) => (part.type === 'same' || !part.text.trim() ? part.text : el(part.type === 'gone' ? 'del' : 'ins', {}, part.text)))), el('span', { className: 'where' }, `${change.source}: ${change.page}`))))));
   const five = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   $('reads').textContent = about.live
-    ? `Knows ${number(about.makers)} more makers, from AWS to Stripe. For each one, Produck finds a service that can read their own site right now. For ${five} it also holds every docs edit since January 2025.`
+    ? `Can ask about ${number(about.makers)} more makers, from AWS to Stripe: Produck finds a service that can search the web, and we keep to the maker’s own site. For ${five} it also holds every docs edit since January 2025.`
     : `Checks against ${number(about.pages)} pages of docs from ${five}, with every edit since January 2025.`;
   $('covers').textContent = `${number(about.pages)} pages of public docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   $('history').textContent = `It dates a change by the day the docs were edited, not the day the product changed. It last read them on ${day(about.sources[0].readOn)}.`;

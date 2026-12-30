@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Still True: a search engine for coding agents</title>
-<meta name="description" content="A search engine for coding agents. It finds the right live service through Produck, reads the maker's own docs, and shows what changed and when. Or an honest no.">
+<meta name="description" content="A search engine for coding agents. It finds a live service through Produck, reads the maker's own docs, and shows what changed and when. Or an honest no.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -23,7 +23,7 @@
   <form id="ask" class="ask" autocomplete="off">
     <label for="statement">A search engine for coding agents. Paste what yours just told you, and see what has changed.</label>
     <div class="sheet">
-      <textarea id="statement" name="statement" rows="1" maxlength="1200" spellcheck="false" required>An S3 object can be up to 5 TB. AWS Lambda functions time out after 15 minutes at most. A Worker on the paid plan can be up to 10 MB. lodash 4.17.20 has no known vulnerabilities.</textarea>
+      <textarea id="statement" name="statement" rows="1" maxlength="1200" spellcheck="false" required>lodash 4.17.20 has no known vulnerabilities. An S3 object can be up to 5 TB. AWS Lambda functions time out after 15 minutes at most. A Worker on the paid plan can be up to 10 MB.</textarea>
       <button type="button" id="marked" class="marked" hidden aria-label="Edit the statement"></button>
     </div>
     <p id="reads" class="reads">Checks against public developer docs, with every edit since January 2025.</p>

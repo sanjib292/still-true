@@ -3,7 +3,8 @@ import type { Live } from './checker.ts';
 
 /**
  * Real answers to the statements people are most likely to try, saved with the time they were
- * given. They are used only when a live service does not answer, and always say they are saved.
+ * given. They are used when the page opens, so that a visit spends no credits, and when a live service
+ * does not answer. They always say they are saved, and from when.
  */
 export type Recorded = Record<string, Live>;
 export const EXAMPLES = [
@@ -26,10 +27,17 @@ export function loadRecorded(file = new URL('../data/recorded.json', import.meta
 export const day = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const complete = (live: Live): boolean => live.steps.length > 0 && live.steps.every((step) => step.ok || step.covered);
 
+const savedDay = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+/** The saved answer to a statement, if we have one. */
+export function savedAnswer(statement: string, recorded: Recorded, savedFor: Live['savedFor']): Live | null {
+  const kept = Object.hasOwn(recorded, nameOf(statement)) ? recorded[nameOf(statement)] : undefined;
+  if (!kept?.steps.length) return null;
+  const saved = kept.steps.map((step) => step.at).sort()[0] as string;
+  return { ...kept, saved, ...(savedFor ? { savedFor } : {}), summary: kept.summary && `Saved answer from ${savedDay(saved)}: ${kept.summary}`, steps: kept.steps.map((step) => ({ ...step, old: true })) };
+}
 /** The live answer, or the saved one when a service failed and we have one. */
 export function orSaved(live: Live, statement: string, recorded: Recorded): Live {
-  const kept = Object.hasOwn(recorded, nameOf(statement)) ? recorded[nameOf(statement)] : undefined;
-  if (!kept || !live.steps.length || complete(live)) return live;
-  const saved = kept.steps.map((step) => step.at).sort()[0] as string;
-  return { ...kept, saved, summary: kept.summary && `Saved answer from ${day(saved)}: ${kept.summary}`, steps: kept.steps.map((step) => ({ ...step, old: true })) };
+  if (!live.steps.length || complete(live)) return live;
+  return savedAnswer(statement, recorded, live.steps.some((step) => !step.ok && /credits/i.test(step.note)) ? 'credits' : 'failure') ?? live;
 }

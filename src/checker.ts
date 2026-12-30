@@ -44,6 +44,10 @@ export interface Live {
   run?: { maker: string; services: number; skipped: string[]; calls: number; ms: number };
   /** Set when no service answered and this is an answer we saved earlier: the time it was given. */
   saved?: string;
+  /** Why the saved answer is shown: the page just opened, the credits are used up, or a service failed. */
+  savedFor?: 'opening' | 'credits' | 'failure';
+  /** The time is known to within a minute, not to the second: these came from a test run that kept no time of its own. */
+  about?: boolean;
 }
 
 interface Repo { owner: string; repo: string; language: string; url: string }

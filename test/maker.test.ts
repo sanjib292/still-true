@@ -5,6 +5,8 @@ import { checkLive, readRun } from '../src/checker.ts';
 import { Engine } from '../src/engine.ts';
 import { from, judgeMaker, speaksToday } from '../src/makerdocs.ts';
 import { makerOf } from '../src/makers.ts';
+import { createApp } from '../src/app.ts';
+import { nameOf } from '../src/recorded.ts';
 import { Router } from '../src/router.ts';
 import { sayLive } from '../src/speak.ts';
 
@@ -121,4 +123,14 @@ test('a run that failed is asked again, and a good one is kept', async () => {
   const kept = hosted(RUN);
   for (let nth = 0; nth < 2; nth++) for (const { router } of [failed, kept]) await checkLive(new Engine([]), router, 'An S3 object can be up to 5 TB');
   assert.deepEqual([failed.sent.length, kept.sent.length], [2, 1]);
+});
+test('opening the page spends nothing, and the saved answer says why it is shown', async () => {
+  const recorded = { [nameOf('An S3 object can be up to 5 TB')]: { ...(await checkLive(new Engine([]), hosted(RUN).router, 'An S3 object can be up to 5 TB')), about: true } };
+  const { router, sent } = hosted({ ...RUN, calls: RUN.calls.map((call) => ({ ...call, ok: false, status: 402, pages: [] })) });
+  const app = createApp(new Engine([]), router, () => true, () => true, recorded);
+  const get = async (more: string) => (await app(new Request(`http://localhost/api/live?claim=${encodeURIComponent('An S3 object can be up to 5 TB')}${more}`))).json() as Promise<any>;
+  const opening = await get('&opening=1');
+  assert.deepEqual([sent.length, opening.savedFor, opening.about, opening.verdict], [0, 'opening', true, 'was_true']);
+  const asked = await get('');
+  assert.deepEqual([sent.length, asked.savedFor], [1, 'credits']);
 });

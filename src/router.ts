@@ -98,6 +98,7 @@ export class Router {
           trouble = new RouterError('busy', 'The service is busy. Try again in a minute.', tries);
           wait = Math.min(Number(reply.headers.get('retry-after') ?? 0) * 1000 || wait, 2500);
         } else if (status >= 500) trouble = new RouterError('down', 'The service had a fault.', tries);
+        else if (status === 402) throw new RouterError('refused', 'The credits for web search are used up.', tries);
         else if (status === 404) throw new RouterError('refused', 'The service has no record of this.', tries);
         else throw new RouterError('refused', `The service refused the request (${status}).`, tries);
       } catch (error) {

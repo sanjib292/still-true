@@ -6,7 +6,7 @@ For a product outside our own docs, Still True sends [one program](src/chain.ts)
 
 1. It searches for services that can search the web, and reads the routes of the best five.
 2. It skips those that need an account or can't do the job, and keeps the reason for the page.
-3. It puts a service that can stay on one site first. It learns that from the fields on the route's card.
+3. It puts a service that can stay on one site first. It learns that from the fields on the route's card. The question is the same for every maker, so today that is Exa each time.
 4. It makes two calls at the same time: the maker's docs, and the maker's announcements.
 5. A busy or broken service is tried once more. If it still fails, the next service takes over.
 6. It sends back only the lines we read. A page of results stays out of our server.

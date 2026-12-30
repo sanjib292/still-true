@@ -1,7 +1,7 @@
 import type { Engine, Role } from './engine.ts';
 import { checkLive, needsLive } from './checker.ts';
 import { answer } from './mcp.ts';
-import { complete, type Recorded } from './recorded.ts';
+import { complete, savedAnswer, type Recorded } from './recorded.ts';
 import { makers } from './makers.ts';
 import { Router } from './router.ts';
 
@@ -61,7 +61,9 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       const input = text('claim');
       if (!input || input.length > LONGEST) return problem(400, `Add ?claim= with a statement under ${LONGEST} characters.`);
       if (!allowLive(who)) return problem(429, 'That is more than 20 live checks in a minute. Wait a minute and try again.', { 'retry-after': '60' });
-      const live = await checkLive(engine, router, input, undefined, recorded);
+      // Opening the page shows saved answers for its web searches, so visits don't use up the credits. Releases and security holes cost none and stay live.
+      const opening = text('opening') === '1' && !needsLive(input) ? savedAnswer(input, recorded, 'opening') : null;
+      const live = opening ?? (await checkLive(engine, router, input, undefined, recorded));
       // A full answer may be shared for an hour, or a day when a maker's site was read, which also saves credits. One with a failed service is always asked again.
       return json(live, 200, { 'cache-control': !live.saved && (complete(live) || !live.steps.length) ? `public, max-age=60, s-maxage=${live.run ? 86_400 : 3600}` : 'no-store' });
     }
