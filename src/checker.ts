@@ -1,8 +1,9 @@
 import type { Checked, Engine } from './engine.ts';
 import { flat, KNOWN, npmLatest } from './known.ts';
 import { askMaker, from, judgeMaker } from './makerdocs.ts';
+import { readPages } from './pages.ts';
 import { makerOf, type Maker } from './makers.ts';
-import type { ChainOutput } from './chain.ts';
+import type { ChainOutput, ChainPage } from './chain.ts';
 import { covers, holes, judgeRelease, need, newer, releases, type Hole, type Need, type Release } from './live.ts';
 import { RouterError, type Reply, type Route, type Router } from './router.ts';
 import { day, orSaved, type Recorded } from './recorded.ts';
@@ -25,6 +26,8 @@ export interface Step {
   old: boolean;
   /** The service that was asked instead, and answered. */
   covered: string;
+  /** Read by our own server and not through Produck. */
+  direct?: boolean;
 }
 export interface Evidence { when: string | null; line: string; url: string; label: string }
 export interface Page { url: string; site: string; title: string; text: string }
@@ -241,22 +244,30 @@ async function askWeb(router: Router, checked: Checked, statement: string): Prom
 
 const brief = (line: string): string => (line.length > 300 ? `${line.slice(0, 297).trimEnd()}...` : line);
 /** Turns what one run brought back into an answer. The rules decide, not the services. */
-export function readRun(maker: Maker, run: ChainOutput, statement: string, at: string, old = false): Live {
+export function readRun(maker: Maker, run: ChainOutput | null, statement: string, at: string, old = false, direct: ChainPage[] = [], trouble: Step | null = null): Live {
   const live = empty();
   const whose = `${maker.name}’s own docs`;
-  live.run = { maker: maker.name, services: new Set([...run.offered, ...run.skipped]).size, skipped: run.skipped, calls: run.calls.reduce((sum, call) => sum + call.tries, 0), ms: run.ms };
-  for (const call of run.calls) {
+  if (run) live.run = { maker: maker.name, services: new Set([...run.offered, ...run.skipped]).size, skipped: run.skipped, calls: run.calls.reduce((sum, call) => sum + call.tries, 0), ms: run.ms };
+  if (trouble) live.steps.push(trouble);
+  for (const call of run?.calls ?? []) {
     const mine = from(call.pages, call.job === 'docs' ? maker.sites : maker.news);
     const job = call.job === 'docs' ? whose : `${maker.name}’s announcements`;
     const note = call.ok ? (mine.length ? `Read lines from ${mine.length} of its pages.` : 'It found no page there.') : call.status === 402 ? 'The credits for web search are used up.' : 'It did not answer.';
-    live.steps.push({ job, ok: call.ok, service: call.service, route: call.route, passed: run.skipped, note, link: mine[0]?.url ?? null, tries: call.tries, ms: call.ms, at, old, covered: '' });
+    live.steps.push({ job, ok: call.ok, service: call.service, route: call.route, passed: run!.skipped, note, link: mine[0]?.url ?? null, tries: call.tries, ms: call.ms, at, old, covered: '' });
   }
-  const docs = run.calls.find((call) => call.job === 'docs');
-  if (!docs?.ok) return Object.assign(live, { verdict: 'unchecked', summary: docs?.status === 402 ? 'The credits for live web search are used up, so this isn’t checked.' : `No service could read ${whose} just now, so this isn’t checked.` });
-  const pages = [...from(docs.pages, maker.sites), ...from(run.calls.find((call) => call.job === 'news')?.pages ?? [], [...maker.news, ...maker.sites])];
-  const got = judgeMaker(maker, pages, statement);
+  const docs = run?.calls.find((call) => call.job === 'docs');
+  if (!docs?.ok && !direct.length) return Object.assign(live, { verdict: 'unchecked', summary: docs?.status === 402 ? 'The credits for live web search are used up, so this isn’t checked.' : `No service could read ${whose} just now, so this isn’t checked.` });
+  const found = from(docs?.pages ?? [], maker.sites);
+  const pages = [...found, ...from(run?.calls.find((call) => call.job === 'news')?.pages ?? [], [...maker.news, ...maker.sites])];
+  let got = judgeMaker(maker, pages, statement);
+  // The search failed or settled nothing, so the page the maker keeps its limits on gets a say.
+  if (!got.verdict && direct.length) {
+    got = judgeMaker(maker, [...direct, ...pages], statement);
+    for (const step of live.steps) if (!step.ok) step.covered = `${maker.name}’s own page`;
+    live.steps.push({ job: whose, ok: true, service: maker.name, route: '', passed: [], note: `Read ${direct.length === 1 ? 'the page' : `${direct.length} pages`} ourselves.`, link: got.quote?.url ?? direct[0]!.url, tries: 1, ms: 0, at: new Date().toISOString(), old: false, covered: '', direct: true });
+  }
   if (!got.verdict || !got.quote) {
-    live.reading = from(docs.pages, maker.sites).slice(0, 3).map(({ url, title }) => ({ url, site: new URL(url).hostname.replace(/^www\./, ''), title: title || url }));
+    live.reading = [...direct, ...found].filter((page, n, all) => all.findIndex(({ url }) => url === page.url) === n).slice(0, 3).map(({ url, title }) => ({ url, site: new URL(url).hostname.replace(/^www\./, ''), title: title || url }));
     return live;
   }
   // The page is the announcement itself when its title gives the new figure.
@@ -273,21 +284,28 @@ export function readRun(maker: Maker, run: ChainOutput, statement: string, at: s
   return live;
 }
 
-async function askMakerLive(router: Router, maker: Maker, statement: string): Promise<Live> {
+async function askMakerLive(router: Router, maker: Maker, statement: string, pages: typeof readPages): Promise<Live> {
+  // Both start at once, so a search that fails costs no extra time.
+  const direct = pages(maker, statement);
   try {
     const { run, at, old } = await askMaker(router, maker, statement);
-    return readRun(maker, run, statement, at, old);
-  } catch (error) { return Object.assign(empty(), { verdict: 'unchecked', summary: 'Produck’s router didn’t answer, so this isn’t checked.', steps: [failed(`${maker.name}’s own docs`, error)] }); }
+    return readRun(maker, run, statement, at, old, await direct);
+  } catch (error) {
+    const trouble = failed(`${maker.name}’s own docs`, error);
+    const read = await direct;
+    if (read.length) return readRun(maker, null, statement, trouble.at, false, read, trouble);
+    return Object.assign(empty(), { verdict: 'unchecked', summary: 'Produck’s router didn’t answer, so this isn’t checked.', steps: [trouble] });
+  }
 }
 
 /** Whether a statement needs a live service to be settled at all. */
 export const needsLive = (statement: string): boolean => need(statement) !== null;
 
-export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest, recorded: Recorded = {}): Promise<Live> {
+export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest, recorded: Recorded = {}, pages = readPages): Promise<Live> {
   const wanted = need(statement);
   const checked = wanted ? null : engine.check(statement);
   // Our docs come first. A product they don't cover goes to its maker's own site.
   const maker = checked?.verdict === 'not_found' && checked.missing.length && !checked.was && values(statement).length ? makerOf(statement) : null;
-  const live = await (wanted ? askServices(router, wanted, statement, npm) : maker ? askMakerLive(router, maker, statement) : askWeb(router, checked!, statement));
+  const live = await (wanted ? askServices(router, wanted, statement, npm) : maker ? askMakerLive(router, maker, statement, pages) : askWeb(router, checked!, statement));
   return orSaved(live, statement, recorded);
 }

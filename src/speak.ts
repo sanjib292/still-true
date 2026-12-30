@@ -39,6 +39,6 @@ export function sayLive(live: Live): string {
     ...live.evidence.map((item) => `${quote(item.line)} ${item.url}${item.when ? ` (${item.when})` : ''}`),
     ...live.repeating.map((page) => `Still wrong on the web: ${page.url}`),
     ...live.reading.map((page) => `To read, not checked: ${page.url}`),
-    ...live.steps.map((step) => (step.ok ? `${step.old ? `Not live. Saved answer from ${step.service} at` : `Asked ${step.service} live at`} ${step.at}: ${step.note}` : step.covered ? `${step.service || 'A service'} did not answer, so ${step.covered} was asked.` : `Live check failed. ${step.job}: ${step.note}`)),
+    ...live.steps.map((step) => (step.direct ? `Read ${step.service}’s own page at ${step.at}, directly and not through Produck.` : step.ok ? `${step.old ? `Not live. Saved answer from ${step.service} at` : `Asked ${step.service} live at`} ${step.at}: ${step.note}` : step.covered ? `${/credits/.test(step.note) ? `${step.service || 'Web search'}: no search credits left` : `${step.service || 'A service'} did not answer`}, so ${step.covered} was asked.` : `Live check failed. ${step.job}: ${step.note}`)),
   ].filter(Boolean).join('\n');
 }
