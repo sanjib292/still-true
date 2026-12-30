@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
-import { bare, counted, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
+import { bare, counted, namesYear, samePlan, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
 import { scope } from './scope.ts';
 
 export interface Proof {
@@ -181,6 +181,7 @@ export class Engine {
     // Units help to rank lines, but "a year has 365 days" is not about days.
     const about = new Set(words(bare(claim)).filter((term) => !/^\d/.test(term)));
     const { ours, outside } = scope(claim, this.sources);
+    const named = new Set(this.sources.flatMap((source) => words(source.name)));
     // "3 toasters" and "3 regions" are both 3. They can only be compared when the line counts the same thing.
     const things = counted(claim);
     let pageSize = 0;
@@ -211,14 +212,21 @@ export class Engine {
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
 
     const best = (candidates[0] as { score: number }).score;
-    const same = (entry: { matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing));
-    const near = (entry: { covered: number; score: number; matched: Set<string> }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6 && same(entry);
+    const same = (entry: { doc: Doc; matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing)) && samePlan(claim, text(entry.doc));
+    // A "no" also needs nearly every word of the statement on that line or its headings, not only the rare ones.
+    const topic = [...about].filter((term) => !named.has(term));
+    const whole = (entry: { matched: Set<string> }): boolean => topic.filter((term) => entry.matched.has(term)).length >= (topic.length <= 3 ? topic.length : topic.length - Math.floor(topic.length / 4));
+    const near = (entry: { doc: Doc; covered: number; score: number; matched: Set<string> }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6 && same(entry);
     const kinds = new Set(facts.map((fact) => kindOf(fact)));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
-    const stands = now.find((entry) => near(entry) && holds(text(entry.doc)));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !namesYear(claim) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
+    // An example may set any figure. Only a line about the default can confirm a default.
+    const defaults = (entry: { matched: Set<string> }): boolean => !about.has('default') || entry.matched.has('default');
+    const stands = now.find((entry) => near(entry) && defaults(entry) && holds(text(entry.doc)));
     // A line that was edited proves a change. A line that was only deleted proves much less.
     const olds = candidates.filter((entry) => near(entry) && entry.doc.past && holds(entry.doc.past.text));
-    const edited = olds.find((entry) => entry.doc.owner && !holds(entry.doc.owner.text));
+    // "Costs: $25" that became nothing was only taken out. The new line must say something the old one didn't.
+    const gave = (after: string, before: string): boolean => { const had = new Set(words(before, true)); return words(after, true).some((word) => !had.has(word)) || values(after).some((value) => kinds.has(kindOf(value))); };
+    const edited = olds.find((entry) => entry.doc.owner && !holds(entry.doc.owner.text) && gave(entry.doc.owner.text, entry.doc.past!.text));
     if (stands && (!edited || stands.score > edited.score * 1.3 || (stands.doc.line?.since ?? '') >= (edited.doc.past?.until ?? ''))) {
       return result('still_true', 'The page says this today.', current(stands));
     }

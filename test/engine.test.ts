@@ -9,7 +9,7 @@ import { edits } from '../src/git.ts';
 import { dateLines } from '../src/history.ts';
 import { parse } from '../src/markdown.ts';
 import { scope } from '../src/scope.ts';
-import { counted, sameValue, values, words } from '../src/text.ts';
+import { counted, namesYear, samePlan, sameValue, values, words } from '../src/text.ts';
 import type { IndexFile } from '../src/types.ts';
 
 /** A tiny docs site with two edits, so the tests need no download. */
@@ -47,6 +47,17 @@ test('plain numbers are compared only when they count the same thing', () => {
   assert.deepEqual(counted('4 slices, 10 MB and 3 regions'), ['slic', 'region']);
   assert.equal(engine.check('A kettle switches off after 45 lamps').verdict, 'not_found');
 });
+test('a line about another plan settles nothing', () => {
+  assert.equal(samePlan('The free plan allows 500 MB', 'Plan: Enterprise | Size: 500 MB'), false);
+  assert.equal(samePlan('The paid plan allows 500 MB', 'Plan: Enterprise | Size: 500 MB'), true);
+  assert.equal(samePlan('The free plan allows 500 MB', 'Size: 500 MB'), true);
+});
+test('a year is a date, and an unrelated number never contradicts it', () => {
+  assert.ok(namesYear('Kettle was founded in 2009'));
+  assert.ok(!namesYear('Kettle holds up to 2000 MB'));
+  assert.equal(engine.check('Kettle was founded in 2009').verdict, 'not_found');
+});
+test('a no needs nearly every word of the statement', () => assert.equal(engine.check('A kettle waits 90 seconds before the lamp whistles loudly').verdict, 'not_found'));
 test('a removed line is not a correction', () => {
   const made = site();
   const { lines, gone } = dateLines([
