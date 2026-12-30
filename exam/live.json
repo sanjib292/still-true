@@ -1,0 +1,405 @@
+{
+ "note": "80 statements about products outside our five, 40 each by Claude Opus and Claude Sonnet on 31 December 2026. They had not seen our code. true and false are what the writers believed, and some of those beliefs are out of date. Committed before the first run.",
+ "statements": [
+  {
+   "say": "AWS Lambda functions can run for at most 15 minutes per invocation.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "AWS Lambda's default function timeout is 30 seconds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "A single DynamoDB item can be at most 400 KB.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "DynamoDB's BatchWriteItem accepts up to 100 put or delete requests per call.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Amazon SQS keeps messages for 4 days by default.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "The default visibility timeout on an Amazon SQS queue is 60 seconds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "A single S3 PUT operation can upload an object of up to 5 GB.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "S3 multipart uploads can have at most 1,000 parts.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Google Cloud Run services have a default request timeout of 5 minutes.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Google Cloud Run services can be configured with a request timeout of up to 30 minutes.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Google Cloud Pub/Sub messages can be up to 10 MB in size.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "A Cloud Firestore document can be at most 1 MiB.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Firebase Realtime Database allows data to be nested up to 100 levels deep.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Azure Functions on the Consumption plan time out after 5 minutes by default.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Azure Queue Storage messages can be up to 256 KB in size.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Stripe lets you attach up to 50 metadata keys to an object.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Stripe idempotency keys can be up to 64 characters long.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "GitHub blocks pushes containing files larger than 100 MB.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "GitHub's REST API allows 1,000 requests per hour for a user authenticating with a personal access token.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "A GitHub Actions job on a GitHub-hosted runner can run for up to 6 hours.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "GitLab CI/CD jobs time out after 2 hours by default.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "OpenAI's Batch API accepts up to 50,000 requests in a single batch.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "OpenAI's text-embedding-3-small model returns 3,072-dimensional vectors by default.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Slack expects your app to acknowledge an interaction payload within 3 seconds.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "A Slack message can include up to 100 Block Kit blocks.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Discord bots can send message content of up to 2,000 characters.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "A Discord message can contain up to 25 embeds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Twilio's Programmable Messaging API accepts message bodies of up to 1,600 characters.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Twilio waits up to 30 seconds for a response to an incoming voice webhook by default.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Shopify products are limited to 100 variants each.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "PostgreSQL's max_connections setting defaults to 100.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "PostgreSQL truncates identifiers longer than 127 bytes by default.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "MySQL's max_connections variable defaults to 151.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "MySQL's innodb_lock_wait_timeout defaults to 120 seconds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "A MongoDB BSON document can be at most 16 MB.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "A MongoDB collection can have at most 128 indexes.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Redis ships with 16 logical databases by default.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "Kubernetes gives pods a default termination grace period of 60 seconds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Node.js HTTP servers use a default keepAliveTimeout of 30 seconds.",
+   "true": false,
+   "by": "opus"
+  },
+  {
+   "say": "Heroku's router terminates a request if the dyno sends no response within 30 seconds.",
+   "true": true,
+   "by": "opus"
+  },
+  {
+   "say": "AWS Lambda functions can run for at most 15 minutes per invocation.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon SQS messages have a default visibility timeout of 30 seconds.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon S3 allows a single PUT upload of up to 5 GB.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon DynamoDB items can be at most 400 KB in size.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon API Gateway REST APIs have a default account-level throttle of 10,000 requests per second per Region.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Google Cloud Run has a default request timeout of 300 seconds.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Google Cloud Pub/Sub has a default acknowledgement deadline of 10 seconds.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Firestore documents have a maximum size of 1 MiB.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "GitHub's REST API allows authenticated users 5,000 requests per hour with a personal access token.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "GitHub blocks files larger than 100 MiB from being pushed to a regular repository.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "GitHub Actions jobs on GitHub-hosted runners can run for up to 6 hours.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "GitLab CI/CD jobs have a default project timeout of 60 minutes.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Stripe idempotency keys can be pruned once they are at least 24 hours old.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Slack expects an Events API request to be acknowledged within 3 seconds.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Discord messages sent by users without Nitro are limited to 2,000 characters.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "PostgreSQL has a default max_connections setting of 100.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "MySQL listens on port 3306 by default.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "MongoDB BSON documents are limited to 16 MB.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Redis string values can be at most 512 MB.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "Kubernetes gives Pods a default termination grace period of 30 seconds.",
+   "true": true,
+   "by": "sonnet"
+  },
+  {
+   "say": "AWS Lambda gives a new function a default timeout of 30 seconds.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon SQS retains messages for 7 days by default.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Amazon API Gateway REST APIs accept request payloads of up to 6 MB.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "AWS Step Functions Standard workflows can run for up to 90 days.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Google Cloud Run services allow a default maximum of 250 concurrent requests per instance when deployed from the console.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Firestore batched writes have a request size limit of 1 MiB.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Azure Functions on the Consumption plan have a default timeout of 10 minutes.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Stripe's live mode API has a global default rate limit of 1,000 requests per second.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "GitHub's REST API allows unauthenticated clients 100 requests per hour.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "OpenAI's Batch API promises completion within a 12-hour window.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Discord bots can attach up to 25 embeds to a single message.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Twilio splits a single-segment GSM-7 SMS once it exceeds 140 characters.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Shopify's REST Admin API leak rate on standard plans is 4 requests per second.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "PostgreSQL has a default shared_buffers value of 1 GB on typical installations.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "MySQL 8.0 has a default max_connections of 100.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Redis creates 32 logical databases by default.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Kubernetes assigns NodePort services ports from a default range starting at 20000.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Node.js HTTP servers have a default keepAliveTimeout of 60 seconds in version 20.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Heroku's router times out a request if no response begins within 60 seconds.",
+   "true": false,
+   "by": "sonnet"
+  },
+  {
+   "say": "Netlify synchronous functions can run for up to 15 minutes.",
+   "true": false,
+   "by": "sonnet"
+  }
+ ]
+}

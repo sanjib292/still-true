@@ -1,0 +1,153 @@
+/**
+ * Checks a statement against its maker's own docs as they are right now. Produck finds a service
+ * that can search one site only. The lines it brings back go through the same rules as our own docs.
+ */
+import { program, type ChainOutput, type ChainPage } from './chain.ts';
+import type { Line } from './history.ts';
+import type { Maker } from './makers.ts';
+import { parse } from './markdown.ts';
+import type { Router } from './router.ts';
+import { advice, agrees, defaultOf, denies, onlyVersions, partsFor, unversioned } from './sense.ts';
+import { bare, counted, kindOf, namesYear, sameValue, squash, values, words, type Value } from './text.ts';
+
+/** Asks for the subject and leaves the figure out, so the search is not pushed towards pages that repeat it. */
+export const subjectOf = (statement: string): string => squash(bare(statement).replace(/\$?(?<![\w.-])\d[\d,.]*(?![\w-])%?/g, ' ').replace(/\s+([.,])/g, '$1'));
+
+export async function askMaker(router: Router, maker: Maker, statement: string): Promise<{ run: ChainOutput; at: string; old: boolean }> {
+  const { result, at, old } = await router.execute(program({ subject: subjectOf(statement), docs: maker.sites, news: maker.news }));
+  return { run: result as ChainOutput, at, old };
+}
+/** The search is asked to stay on the maker's site. This makes sure of it. */
+export const from = (pages: ChainPage[], sites: string[]): ChainPage[] => pages.filter(({ url }) => URL.canParse(url) && /^https?:$/.test(new URL(url).protocol) && !new URL(url).username && sites.some((site) => { const host = new URL(url).hostname; return host === site || (host.endsWith(`.${site.replace(/^www\./, '')}`) && !/^(community|forums?|discuss|answers|blog|ideas|feedback)\./.test(host)); }));
+
+/** Old news, translations and pages for older versions are all true of another day or another reader. */
+const DATED = /\/(blog|news|changelog|whats-new|announcements?|press|community|forum|discussions?|customers|templates|archive|release-?notes?|releases|message-id|cookbook|mailing-?lists?)(\/|$)|whatsnew|release-?notes/i;
+const OTHER = /\/([a-z]{2}[-_][a-z]{2}|ja|ko|zh|de|fr|es|pt|it|ru|id|tr|pl)(\/|$)(?<!\/en[-_](us|gb)\/?)/i;
+const OLDER = /sdk|\/v?\d+(\.\d+)*\/(?!.*\/(current|latest)\/)|javadoc|\/legacy|deprecated/i;
+export const speaksToday = (url: string): boolean => { const path = new URL(url).pathname; return !DATED.test(path) && !OTHER.test(path) && !OLDER.test(path); };
+
+/** "From 5 TB to 50 TB" and "30 minutes, doubling the previous 15-minute limit" give both ends of a change. */
+const MOVED = /\bfrom\s+(\$?\d[^.;|]{0,24}?)\s+to\s+(\$?\d[^.;,|]{0,24})/i;
+const BEFORE = /\b(?:doubl\w+|tripl\w+|up from|increase\w* from|raised from|previous(?:ly)?|until (?:today|now))\b[^.;\d]{0,40}?(\$?\d[\d,.]*[\s-]?[a-z%]*)/i;
+function moved(line: string): { old: Value[]; now: Value[] } | null {
+  const both = MOVED.exec(line);
+  if (both) return { old: values(both[1]!), now: values(both[2]!) };
+  const before = BEFORE.exec(line);
+  if (!before) return null;
+  const old = values(before[1]!.replace(/-/g, ' '));
+  const now = values(line.slice(0, before.index).replace(/(?<=\d)-(?=[a-z])/gi, ' ')).filter((value) => old.some((then) => kindOf(then) === kindOf(value) && !sameValue(then, value)));
+  return old.length && now.length ? { old, now } : null;
+}
+/** "Times out" and "timeout" are one thing. */
+const joined = (text: string): string => text.replace(/\btim(?:e|es|ed|ing)[ -]outs?\b/gi, 'timeout');
+/** A limit for one edition or one kind of customer says nothing about the usual one. */
+const SPECIAL = /\b(enterprise|premium|business|managed instances?|provisioned|preview|beta|sandbox|test mode|legacy|dedicated|on-premises|data center|gov(cloud)?|china)\b/gi;
+const special = (statement: string, part: string): boolean => (part.match(SPECIAL) ?? []).some((word) => !statement.toLowerCase().includes(word.toLowerCase()));
+const FILLER = new Set(words('after most least within about every using via support allow let long run last take get'));
+const SOFT = new Set(words('maximum max minimum limit limited size large big length total number single individual each'));
+/** The figure as the page writes it. */
+export function wording(line: string, value: Value): string {
+  for (const [found] of line.matchAll(/\$?\d[\d,.]*(?:[\s-]?(?:[KMGT]i?B|bytes?|milliseconds?|ms|seconds?|minutes?|hours?|days?|weeks?|months?|years?|million|billion|%))?/gi)) {
+    const plain = found.replace(/[.,]$/, '');
+    if (values(plain.replace('-', ' ')).some((given) => sameValue(given, value))) return plain.replace(/-(second|minute|hour|day|week|month|year)$/i, ' $1s');
+  }
+  return '';
+}
+
+const linesOf = (extract: ChainPage): Line[] => {
+  const seen = new Set<string>();
+  return extract.parts.flatMap((part) => part.split(/\s\.\.\.\s|\n\.\.\.\n/)).flatMap((part) => parse(part.replace(/^(?=\|)/m, '\n')).pieces).filter((piece) => {
+    if (piece.kind === 'code' || seen.has(piece.text)) return false;
+    seen.add(piece.text);
+    return true;
+  }).map((piece, line) => ({ ...piece, kind: /^\|/.test(piece.text) ? 'row' : piece.kind, line, since: null, commit: null, past: [] }));
+};
+
+export interface Quote { line: string; url: string; page: string; /** The day the page was published, when it says so. */ on: string }
+export interface MakerVerdict { verdict: 'still_true' | 'was_true' | 'says_otherwise' | null; quote: Quote | null; change: Quote | null; pages: number; swap: { from: string; to: string } | null }
+
+/** "Between 256 KB and 2 GB", "1 MB = 1024 KB" and "such as 10 seconds" hold figures, but no limit. */
+const NOT_A_RULE = /\bbetween\s+\$?\d|=\s*\$?\d|\b(such as|for example|e\.g\.|example|suppose|let[’']?s say|imagine)\b|\b(we|I) (am|are|propose|recommend|suggest)|\?$/i;
+const RULE = /\b(up to|at most|max(imum)?|limit(s|ed)?|cannot exceed|can[’']?t exceed|no (more|larger|longer) than|exceeds?|quota|default(s)?|must (be|not)|allow(s|ed)?|per (second|minute|hour|day|month)|(larger|longer|bigger|more|greater) than|supports?|blocks?|accepts?|can|within|has|have|is|are)\b|\|/i;
+
+/** A limit on a document's name is not a limit on the document. */
+const PART = /\b(ids?|names?|keys?|paths?|headers?|parts?|batch(es)?|index(es)?|attributes?|tags?|labels?|metadata|urls?|connections?|segments?|chunks?|policy|policies|descriptions?|passwords?)\b/gi;
+const otherPart = (statement: string, line: string): boolean => {
+  const label = line.includes(' | ') ? line.replace(/^\|\s*/, '').split(' | ')[0]! : line;
+  const asked = new Set(words(statement));
+  return (label.match(PART) ?? []).some((word) => !words(word).some((term) => asked.has(term)));
+};
+/** "Live mode: 100 requests per second. Sandbox: 25": each figure belongs to the words around it, so only the best match counts. */
+function nearest(statement: string, line: string, about: string[], kind: string, things: string[]): Value[] {
+  const cuts = line.split(/(?<=[a-z)%])\s*[;,|/]\s+|(?<=[a-z)%])\.\s+|\s+(?:and|or|while|but|whereas)\s+|(?<=\bper (?:second|minute|hour|day|month))\s+/i).filter((part) => !special(statement, part) && !otherPart(statement, part)).map((part) => {
+    const own = new Set(words(part));
+    const counts = line.includes(' | ') || things.every((thing) => own.has(thing));
+    return { given: counts ? values(part).filter((value) => kindOf(value) === kind) : [], held: about.filter((word) => own.has(word)).length };
+  }).filter(({ given }) => given.length);
+  const most = Math.max(0, ...cuts.map(({ held }) => held));
+  return cuts.filter(({ held }) => held === most).flatMap(({ given }) => given);
+}
+
+/**
+ * Looks at every line about the same thing and counts the pages behind each figure. The claimed
+ * figure has to be the one most pages give. A figure on one stray line settles nothing.
+ */
+export function judgeMaker(maker: Maker, extracts: ChainPage[], statement: string): MakerVerdict {
+  const none: MakerVerdict = { verdict: null, quote: null, change: null, pages: 0, swap: null };
+  const facts = values(statement);
+  if (facts.length !== 1 || denies(statement) || onlyVersions(statement) || namesYear(statement)) return none;
+  const fact = facts[0]!;
+  const kind = kindOf(fact);
+  const own = new Set(words(maker.name));
+  const all = [...new Set(words(joined(bare(statement))).filter((word) => !/^\d/.test(word) && !own.has(word) && !FILLER.has(word)))];
+  // "Maximum message size" is about messages. Pages word the rest in many ways.
+  const about = all.filter((word) => !SOFT.has(word)).length ? all.filter((word) => !SOFT.has(word)) : all;
+  if (!about.length) return none;
+  const things = counted(statement);
+  const byDefault = about.includes('default');
+  const changes: { quote: Quote; now: Value[] }[] = [];
+  const votes: { value: Value; pages: Set<string>; best: { quote: Quote; score: number } }[] = [];
+  const lines = extracts.flatMap((extract) => linesOf(extract).map((line) => {
+    const near = new Set(words(joined(`${line.text} ${line.headings.join(' ')}`)));
+    const path = new URL(extract.url).pathname.replace(/[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])/g, ' ');
+    return { text: line.text, said: `${line.text} ${line.headings.join(' ')}`, near, wide: new Set([...near, ...words(joined(`${extract.title} ${path}`))]), quote: { line: line.text, url: extract.url, page: extract.title, on: extract.on } };
+  })).filter(({ wide }) => about.every((word) => wide.has(word)));
+  for (const { text, said, near, quote } of lines) {
+    const move = moved(text);
+    if (move) {
+      if (!special(statement, text) && move.old.some((value) => sameValue(value, fact)) && !move.now.some((value) => sameValue(value, fact))) changes.push({ quote, now: move.now });
+      continue;
+    }
+    if (!speaksToday(quote.url) || special(statement, new URL(quote.url).pathname) || special(statement, quote.page) || text.length > 700 || NOT_A_RULE.test(text) || !RULE.test(text) || advice(text) || (text.includes(' | ') && otherPart(statement, text))) continue;
+    // The thing itself has to be on the line or its heading. The product may stand in the page's title.
+    const held = about.filter((word) => near.has(word)).length;
+    if (held < Math.ceil(about.length * 0.6) || !agrees(statement, said) || (byDefault && !near.has('default')) || !things.every((thing) => near.has(thing))) continue;
+    const set = byDefault ? defaultOf(text) : null;
+    const given = byDefault ? (set ? [set] : []) : partsFor(statement, unversioned(text)).flatMap((part) => nearest(statement, part, about, kind, things));
+    const score = held / about.length + (/\b(max(imum)?|up to|limit|cannot exceed|at most|default)\b/i.test(text) ? 0.5 : 0) - Math.max(0, near.size - 14) / 60;
+    for (const value of given.filter((entry) => kindOf(entry) === kind)) {
+      const vote = votes.find((entry) => sameValue(entry.value, value));
+      if (!vote) votes.push({ value, pages: new Set([quote.url]), best: { quote, score } });
+      else { vote.pages.add(quote.url); if (score > vote.best.score) vote.best = { quote, score }; }
+    }
+  }
+  const rank = (vote: (typeof votes)[number]): number => vote.pages.size + vote.best.score;
+  const mine = votes.find((vote) => sameValue(vote.value, fact));
+  const rival = votes.filter((vote) => vote !== mine).sort((a, b) => rank(b) - rank(a))[0];
+  const swap = (line: string, value: Value): MakerVerdict['swap'] => { const from = wording(statement, fact); const to = wording(line, value); return from && to ? { from, to } : null; };
+  // The change that counts is the one that ends at the figure the docs give now.
+  const change = (rival ? changes.find(({ now }) => now.some((value) => sameValue(value, rival.value))) : null) ?? (rival && mine ? null : changes.sort((a, b) => b.quote.on.localeCompare(a.quote.on))[0]) ?? null;
+  if (change) {
+    const now = change.now.find((value) => rival && sameValue(value, rival.value)) ?? change.now[0]!;
+    // Changes pages often carry no day. The announcement of the same figure does.
+    const same = changes.filter((entry) => entry.now.some((value) => sameValue(value, now)) && entry.quote.on);
+    const news = [...same.map(({ quote }) => ({ text: quote.line, quote })), ...lines].filter(({ text, quote }) => quote.on && values(text.replace(/(?<=\d)-(?=[a-z])/gi, ' ')).some((value) => sameValue(value, now))).sort((a, b) => a.quote.on.localeCompare(b.quote.on))[0];
+    const first = same.map(({ quote }) => quote).sort((a, b) => a.on.localeCompare(b.on))[0];
+    const dated = first ?? news?.quote ?? change.quote;
+    const agreed = rival && sameValue(rival.value, now) ? rival : null;
+    return { verdict: 'was_true', quote: agreed ? agreed.best.quote : change.quote, change: dated, pages: agreed?.pages.size ?? 1, swap: swap(agreed ? agreed.best.quote.line : change.quote.line, now) };
+  }
+  if (mine && (!rival || rank(mine) > rank(rival))) return { verdict: 'still_true', quote: mine.best.quote, change: null, pages: mine.pages.size, swap: null };
+  if (rival && rival.best.score >= 1 && (!mine || (mine.best.score < rival.best.score && rival.pages.size >= mine.pages.size * 2 + 1))) return { verdict: 'says_otherwise', quote: rival.best.quote, change: null, pages: rival.pages.size, swap: swap(rival.best.quote.line, rival.value) };
+  return none;
+}

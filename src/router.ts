@@ -41,6 +41,15 @@ interface Answer { body: unknown; tries: number; at: number; old: boolean }
 
 const MINUTES = 60_000;
 
+/** What a program returned. The router wraps it twice: once for MCP, once for the run itself. */
+function ran(answer: Json, tries: number): unknown {
+  const text = ((answer['result'] as Json | undefined)?.['content'] as { text?: string }[] | undefined)?.[0]?.text;
+  let run: Json = {};
+  try { run = JSON.parse(text ?? '{}') as Json; } catch { /* Handled below: there is no result. */ }
+  if (run['result'] === undefined || run['result'] === null) throw new RouterError('down', 'Produck’s router could not finish the run.', tries);
+  return run['result'];
+}
+
 export class Router {
   private readonly key: string | undefined;
   private readonly base: string;
@@ -75,13 +84,14 @@ export class Router {
       let trouble: RouterError;
       let wait = this.pauseMs;
       try {
-        const reply = await this.fetcher(`${this.base}/${endpoint}`, {
-          method: 'POST', signal: AbortSignal.timeout(this.timeoutMs),
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${this.key}` }, body: JSON.stringify(body),
+        const reply = await this.fetcher(endpoint === 'mcp' ? new URL('/mcp', this.base).href : `${this.base}/${endpoint}`, {
+          method: 'POST', signal: AbortSignal.timeout(endpoint === 'mcp' ? this.timeoutMs * 3 : this.timeoutMs),
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${this.key}` }, body: JSON.stringify(body),
         });
         // Produck answers 200 even when the service behind it did not: its own status is inside.
         const answer = reply.ok ? ((await reply.json()) as Json) : {};
         const status = reply.ok && endpoint === 'call' ? Number(answer['status'] ?? 200) : reply.status;
+        if (status < 400 && endpoint === 'mcp') return { body: ran(answer, tries), tries, at: this.now(), old: false };
         if (status < 400) return { body: endpoint === 'call' ? answer['body'] : answer, tries, at: this.now(), old: false };
         if (status === 429 || (status === 403 && reply.ok)) {
           trouble = new RouterError('busy', 'The service is busy. Try again in a minute.', tries);
@@ -116,6 +126,13 @@ export class Router {
     this.saved.set(name, { until: this.now() + minutes * MINUTES, value });
     value.catch(() => {});
     return value;
+  }
+
+  /** Runs a program on Produck's hosted MCP router, through its `execute` tool. One run may call several services. */
+  async execute(code: string, minutes = 60): Promise<{ result: unknown; at: string; ms: number; old: boolean }> {
+    const started = this.now();
+    const { body, at, old } = await this.ask('mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { code } } }, minutes);
+    return { result: body, at: new Date(at).toISOString(), ms: this.now() - started, old };
   }
 
   private async search(query: string, provider?: string): Promise<Json[]> {
