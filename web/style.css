@@ -39,6 +39,9 @@ textarea, .marked {
   display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; resize: none; overflow: hidden;
   font: 780 clamp(2.125rem, 1.1rem + 4.4vw, 5rem)/1.08 Schibsted, system-ui, sans-serif; letter-spacing: -0.035em; overflow-wrap: anywhere;
 }
+.long textarea, .long .marked { font-size: clamp(1.625rem, 1rem + 2.5vw, 3.125rem); line-height: 1.2; letter-spacing: -0.028em; }
+.longer textarea, .longer .marked { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem); line-height: 1.35; letter-spacing: -0.015em; }
+.unsure { text-decoration: underline dotted var(--soft) 0.07em; text-underline-offset: 0.18em; }
 textarea { border-radius: 4px; caret-color: var(--pencil); }
 textarea:focus-visible { outline: none; box-shadow: 0 6px 0 -2px var(--ink); }
 .marked { cursor: text; }
@@ -46,6 +49,8 @@ textarea:focus-visible { outline: none; box-shadow: 0 6px 0 -2px var(--ink); }
 del { text-decoration: line-through; text-decoration-color: var(--pencil); text-decoration-thickness: 2px; }
 .marked del, .marked ins { display: inline-block; white-space: nowrap; }
 .marked del { position: relative; text-decoration: none; opacity: 0.72; }
+.marked del.whole, .marked del:not(:has(+ ins)) { display: inline; white-space: normal; text-decoration: line-through var(--pencil) 0.08em; }
+.marked del.whole::after, .marked del:not(:has(+ ins))::after { display: none; }
 .marked del::after { content: ''; position: absolute; inset: 50% -0.08em auto; height: 0.1em; background: var(--pencil); transform: rotate(-2deg); transform-origin: left; animation: strike 0.4s 0.2s both cubic-bezier(0.6, 0, 0.2, 1); }
 ins, .mark { text-decoration: none; background: var(--marker); color: var(--on-marker); padding: 0 0.14em; border-radius: 0.08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .marked ins { line-height: 1; animation: write 0.4s 0.5s both ease-out; }
@@ -62,6 +67,12 @@ button { font: inherit; cursor: pointer; }
 .tries { display: flex; align-items: baseline; }
 .tries button { border: 0; background: none; padding: 6px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; text-align: left; }
 .tries button:hover { text-decoration-thickness: 2px; }
+
+/* One part of the sheet for each sentence. */
+.said { margin: 0 0 18px; font-weight: 700; font-size: 1.1875rem; max-width: 62ch; }
+.one + .one { margin-top: 38px; padding-top: 34px; border-top: 1px solid var(--line); }
+.one .ruling { margin: 0 0 18px; max-width: 62ch; }
+.one:only-of-type .said { display: none; }
 
 /* The page the answer came from. */
 .result { margin: 40px var(--gutter) 0; background: var(--paper); border-radius: 3px 3px 22px 3px; padding: clamp(22px, 3.4vw, 44px); min-height: 330px; max-width: 1240px; }

@@ -66,7 +66,7 @@ function correct(statement, was, now) {
     for (const match of statement.matchAll(figure)) {
       if (match[0].replace(/[^\d.]/g, '').replace(/\.$/, '') !== old.replace(/,/g, '')) continue;
       const unit = match[0].replace(/^[\d.,\s$]+/, '');
-      let fresh = next.text.replace(/[():,;|]+/g, ' ').trim();
+      let fresh = next.text.replace(/[():,;|]+/g, ' ').trim().replace(/[.]+$/, '');
       if (/^[\d.,]+$/.test(fresh) && unit) fresh += ` ${unit}`;
       if (fresh.length > 24) return null;
       return [statement.slice(0, match.index), el('del', {}, match[0]), ' ', el('ins', {}, fresh), statement.slice(match.index + match[0].length)];
@@ -83,7 +83,7 @@ const now = (hit, content) => entry(hit.since ? `Since ${short(hit.since)}` : `S
 const then = (was, content, first) => entry(was.from ? `${short(was.from)} to ${short(was.until)}` : `Until ${short(was.until)}`, content,
   [link(was.edit, 'See the edit that changed it'), '.'], 'then');
 
-function reading(ours, page) {
+function reading(ours, page, count = 1) {
   if (!page || page < ours * 3) return null;
   const bar = (label, size, className) => {
     const fill = el('span');
@@ -91,32 +91,58 @@ function reading(ours, page) {
     return el('div', { className: `bar ${className}` }, el('span', {}, label), fill);
   };
   return el('div', { className: 'reading' },
-    bar('This answer', ours, 'ours'), bar('The whole page', page, ''),
+    bar('This answer', ours, 'ours'), bar(count > 1 ? `The ${count} whole pages` : 'The whole page', page, ''),
     el('p', {}, `About ${number(ours)} tokens for your agent to read instead of about ${number(page)}.`));
 }
 
-function showCheck(data, statement) {
+const RULING = {
+  still_true: () => 'Still true. The page says this today.',
+  was_true: (data) => (data.was ? `Not any more. This changed on ${day(data.was.until)}.` : 'Not any more.'),
+  mixed: (data) => `Careful. This changed on ${day(data.was.until)}, but the docs still give your figure in one place.`,
+  says_otherwise: () => 'No. The page gives a different figure.',
+  no_figure: () => 'There’s no figure to compare here, so read the closest line yourself.',
+  not_found: () => 'We can’t find this on any page we read, so don’t count on it.',
+};
+function evidence(data) {
   const items = [];
-  const said = {
-    still_true: 'Yes. The page still says this.',
-    was_true: data.was ? `Not any more. This changed on ${day(data.was.until)}.` : '',
-    mixed: data.was ? `Careful. This changed on ${day(data.was.until)}, but the docs still give your figure in one place.` : '',
-    says_otherwise: 'No. The page gives a different figure.',
-    no_figure: 'There’s no figure to compare here, so read the closest line yourself.',
-    not_found: 'We can’t find this on any page we read.',
-  }[data.verdict];
   if (data.was && data.answer && data.was.next) {
     const parts = compare(data.was.line, data.answer.line);
     items.push(then(data.was, side(parts, 'old')), now(data.answer, side(parts, 'new')));
-    const fixed = correct(statement, data.was.line, data.answer.line);
-    if (fixed && data.verdict === 'was_true') { marked.replaceChildren(...fixed); marked.hidden = false; box.hidden = true; }
     if (data.stillSays) items.push(entry('Also says today', [data.stillSays.line], [link(data.stillSays.url, `${data.stillSays.source}: ${data.stillSays.page}`), '. ', link(data.stillSays.proof.file, 'See the line in the source'), '.'], 'also'));
-  } else if (data.was) {
-    items.push(then(data.was, [el('del', {}, data.was.line)]));
+  } else {
+    if (data.was) items.push(then(data.was, [el('del', {}, data.was.line)]));
     if (data.answer) items.push(now(data.answer, [el('span', { className: 'mark' }, data.answer.line)]));
-  } else if (data.answer) items.push(now(data.answer, [el('span', { className: 'mark' }, data.answer.line)]));
-  return [el('p', { className: 'verdict' }, said), items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data),
-    data.was && !data.answer ? el('p', { className: 'help' }, 'The line was removed, and nothing we read replaced it. Don’t rely on it.') : null, reading(data.size, data.pageSize)];
+  }
+  return items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data);
+}
+/** How the statement itself looks once it has been checked. */
+function markUp(statement, data) {
+  if (data.verdict === 'was_true' && data.was?.next && data.answer) return correct(statement, data.was.line, data.answer.line) ?? [el('del', {}, statement)];
+  if (data.verdict === 'was_true' || data.verdict === 'says_otherwise') return [el('del', { className: 'whole' }, statement)];
+  if (data.verdict === 'still_true') return [statement];
+  return [el('span', { className: 'unsure' }, statement)];
+}
+function showChecks(all) {
+  const count = (...names) => all.filter(({ data }) => names.includes(data.verdict)).length;
+  const wrong = count('was_true', 'says_otherwise');
+  const careful = count('mixed');
+  const unknown = count('not_found', 'no_figure');
+  let summary = RULING[all[0].data.verdict](all[0].data);
+  if (all.length > 1) {
+    const bits = [];
+    if (wrong) bits.push(`${wrong} of ${all.length} sentences ${wrong === 1 ? 'is' : 'are'} out of date or wrong`);
+    if (careful) bits.push(`${careful} ${careful === 1 ? 'needs' : 'need'} care`);
+    if (unknown) bits.push(`${unknown} can’t be settled`);
+    summary = bits.length ? `${bits.join(', ')}.` : `All ${all.length} sentences are still true.`;
+  }
+  marked.replaceChildren(...all.flatMap(({ statement, data }, n) => [n ? ' ' : '', ...markUp(statement, data)]));
+  marked.hidden = false;
+  box.hidden = true;
+  const ours = all.reduce((sum, { data }) => sum + data.size, 0);
+  const pages = new Map(all.filter(({ data }) => data.answer).map(({ data }) => [data.answer.url, data.pageSize]));
+  return [el('p', { className: 'verdict' }, summary),
+    ...all.map(({ statement, data }) => el('div', { className: 'one' }, el('p', { className: 'said' }, statement), all.length > 1 ? el('p', { className: 'ruling' }, RULING[data.verdict](data)) : null, evidence(data))),
+    reading(ours, [...pages.values()].reduce((sum, size) => sum + size, 0), pages.size)];
 }
 function showFind(data) {
   if (data.status === 'not_found') return [el('p', { className: 'verdict' }, 'We don’t have a line that answers this.'), nothing(data)];
@@ -135,8 +161,18 @@ function nothing(data) {
     data.closest ? el('p', { className: 'help' }, 'The closest page is ', link(data.closest.url, data.closest.page), '.') : null);
 }
 
+/** One sentence at a time, without cutting at "v1.2" or "Next.js". */
+const sentences = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z@a-z])|\n+/).map((part) => part.trim()).filter((part) => /\w{2}/.test(part)).slice(0, 10);
+
+async function call(path) {
+  const response = await fetch(path, { signal: AbortSignal.timeout(25_000) });
+  const data = await response.json();
+  if (!response.ok) throw Object.assign(new Error(data.error), { plain: true });
+  return data;
+}
+
 let turn = 0;
-async function ask(statement) {
+async function ask(text) {
   const mine = ++turn;
   box.hidden = false;
   marked.hidden = true;
@@ -144,13 +180,14 @@ async function ask(statement) {
   result.setAttribute('aria-busy', 'true');
   const wait = setTimeout(() => result.replaceChildren(...[70, 95, 82].map((width) => { const line = el('div', { className: 'waiting' }); line.style.width = `${width}%`; return line; })), 120);
   try {
-    const question = isQuestion(statement);
-    const response = await fetch(question ? `/api/find?q=${encodeURIComponent(statement)}` : `/api/check?claim=${encodeURIComponent(statement)}`, { signal: AbortSignal.timeout(20_000) });
-    const data = await response.json();
+    const parts = sentences(text);
+    if (!parts.length) throw Object.assign(new Error('Write a full sentence, such as “Workers have a memory limit of 128 MB”.'), { plain: true });
+    const shown = parts.length === 1 && isQuestion(parts[0])
+      ? showFind(await call(`/api/find?q=${encodeURIComponent(parts[0])}`))
+      : showChecks.bind(null, await Promise.all(parts.map(async (statement) => ({ statement, data: await call(`/api/check?claim=${encodeURIComponent(statement.slice(0, 400))}`) }))));
     if (mine !== turn) return;
     clearTimeout(wait);
-    if (!response.ok) throw Object.assign(new Error(data.error), { plain: true });
-    result.replaceChildren(...(question ? showFind(data) : showCheck(data, statement)).filter(Boolean));
+    result.replaceChildren(...(typeof shown === 'function' ? shown() : shown).filter(Boolean));
   } catch (error) {
     if (mine !== turn) return;
     clearTimeout(wait);
@@ -160,7 +197,7 @@ async function ask(statement) {
   }
 }
 
-const fit = () => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
+const fit = () => { form.className = `ask ${box.value.length > 260 ? 'longer' : box.value.length > 75 ? 'long' : ''}`; box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
 function set(statement, scroll) {
   box.value = statement;
   box.hidden = false;
@@ -189,7 +226,7 @@ $('copy').addEventListener('click', async () => {
 document.fonts?.ready.then(fit);
 fit();
 const first = new URLSearchParams(location.search).get('s');
-if (first) box.value = first.slice(0, 400);
+if (first) box.value = first.slice(0, 1200);
 fit();
 ask(box.value);
 
