@@ -50,7 +50,7 @@ Ask web search how large a paid Cloudflare Worker can be, and pages still say 10
 ## How it works
 
 1. **Limits, defaults and prices** come from the docs' own history: 3,431 pages from Cloudflare, Docker, Next.js, React and Supabase, with every edit since January 2025. Each line knows when it arrived and what it replaced.
-2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. Today that leads to GitHub for releases and OSV for security holes.
+2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. The release job asks for GitHub by name. The security and web jobs only describe what they need, and today Produck's search leads them to OSV and Tavily.
 3. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
 4. **When a service fails** it tries once more, then the next service. If nothing answers, the verdict is "not checked", never "safe". For well known packages, the npm registry is asked directly as a backup, and the page says so.
 
