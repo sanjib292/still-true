@@ -1,8 +1,11 @@
 import type { Checked, Engine } from './engine.ts';
 import { flat, KNOWN, npmLatest } from './known.ts';
+import { askMaker, from, judgeMaker } from './makerdocs.ts';
+import { makerOf, type Maker } from './makers.ts';
+import type { ChainOutput } from './chain.ts';
 import { covers, holes, judgeRelease, need, newer, releases, type Hole, type Need, type Release } from './live.ts';
 import { RouterError, type Reply, type Route, type Router } from './router.ts';
-import { orSaved, type Recorded } from './recorded.ts';
+import { day, orSaved, type Recorded } from './recorded.ts';
 import { sameValue, squash, values, words } from './text.ts';
 
 /** One live service that was asked, and what came of it. */
@@ -37,6 +40,8 @@ export interface Live {
   /** Pages to read when the docs we hold do not cover the statement. */
   reading: { url: string; site: string; title: string }[];
   steps: Step[];
+  /** Set when the maker's own site was read: what one run on Produck's router did. */
+  run?: { maker: string; services: number; skipped: string[]; calls: number; ms: number };
   /** Set when no service answered and this is an answer we saved earlier: the time it was given. */
   saved?: string;
 }
@@ -230,11 +235,55 @@ async function askWeb(router: Router, checked: Checked, statement: string): Prom
   return live;
 }
 
+const brief = (line: string): string => (line.length > 300 ? `${line.slice(0, 297).trimEnd()}...` : line);
+/** Turns what one run brought back into an answer. The rules decide, not the services. */
+export function readRun(maker: Maker, run: ChainOutput, statement: string, at: string, old = false): Live {
+  const live = empty();
+  const whose = `${maker.name}’s own docs`;
+  live.run = { maker: maker.name, services: new Set([...run.offered, ...run.skipped]).size, skipped: run.skipped, calls: run.calls.reduce((sum, call) => sum + call.tries, 0), ms: run.ms };
+  for (const call of run.calls) {
+    const mine = from(call.pages, call.job === 'docs' ? maker.sites : maker.news);
+    const job = call.job === 'docs' ? whose : `${maker.name}’s announcements`;
+    const note = call.ok ? (mine.length ? `Read lines from ${mine.length} of its pages.` : 'It found no page there.') : call.status === 402 ? 'The credits for web search are used up.' : 'It did not answer.';
+    live.steps.push({ job, ok: call.ok, service: call.service, route: call.route, passed: run.skipped, note, link: mine[0]?.url ?? null, tries: call.tries, ms: call.ms, at, old, covered: '' });
+  }
+  const docs = run.calls.find((call) => call.job === 'docs');
+  if (!docs?.ok) return Object.assign(live, { verdict: 'unchecked', summary: docs?.status === 402 ? 'The credits for live web search are used up, so this isn’t checked.' : `No service could read ${whose} just now, so this isn’t checked.` });
+  const pages = [...from(docs.pages, maker.sites), ...from(run.calls.find((call) => call.job === 'news')?.pages ?? [], [...maker.news, ...maker.sites])];
+  const got = judgeMaker(maker, pages, statement);
+  if (!got.verdict || !got.quote) {
+    live.reading = from(docs.pages, maker.sites).slice(0, 3).map(({ url, title }) => ({ url, site: new URL(url).hostname.replace(/^www\./, ''), title: title || url }));
+    return live;
+  }
+  // The page is the announcement itself when its title gives the new figure.
+  const announced = !!got.change && !!got.swap && values(got.change.page.replace(/(?<=\d)-(?=[a-z])/gi, ' ')).some((value) => values(got.swap!.to).some((now) => sameValue(now, value)));
+  live.evidence = [
+    ...(got.change && got.change.line !== got.quote.line ? [{ when: got.change.on || null, line: brief(got.change.line), url: got.change.url, label: got.change.page || `${maker.name} on the change` }] : []),
+    { when: got.quote.on || null, line: brief(got.quote.line), url: got.quote.url, label: got.quote.page || whose },
+  ];
+  live.swap = got.swap;
+  live.verdict = got.verdict;
+  live.summary = got.verdict === 'still_true' ? `Still true. ${whose} say this right now.`
+    : got.verdict === 'was_true' ? `Not any more. ${!got.change?.on ? `${maker.name} has changed it.` : announced ? `${maker.name} announced the change on ${day(got.change.on)}.` : `${maker.name} had changed it by ${day(got.change.on)}.`}`
+      : `No. ${whose} give a different figure.`;
+  return live;
+}
+
+async function askMakerLive(router: Router, maker: Maker, statement: string): Promise<Live> {
+  try {
+    const { run, at, old } = await askMaker(router, maker, statement);
+    return readRun(maker, run, statement, at, old);
+  } catch (error) { return Object.assign(empty(), { verdict: 'unchecked', summary: 'Produck’s router didn’t answer, so this isn’t checked.', steps: [failed(`${maker.name}’s own docs`, error)] }); }
+}
+
 /** Whether a statement needs a live service to be settled at all. */
 export const needsLive = (statement: string): boolean => need(statement) !== null;
 
 export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest, recorded: Recorded = {}): Promise<Live> {
   const wanted = need(statement);
-  const live = await (wanted ? askServices(router, wanted, statement, npm) : askWeb(router, engine.check(statement), statement));
+  const checked = wanted ? null : engine.check(statement);
+  // Our docs come first. A product they don't cover goes to its maker's own site.
+  const maker = checked?.verdict === 'not_found' && checked.missing.length && !checked.was && values(statement).length ? makerOf(statement) : null;
+  const live = await (wanted ? askServices(router, wanted, statement, npm) : maker ? askMakerLive(router, maker, statement) : askWeb(router, checked!, statement));
   return orSaved(live, statement, recorded);
 }

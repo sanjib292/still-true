@@ -229,5 +229,285 @@
     "covered": ""
    }
   ]
+ },
+ "an s3 object can be up to 5 tb": {
+  "verdict": "was_true",
+  "summary": "Not any more. AWS announced the change on 2 December 2025.",
+  "evidence": [
+   {
+    "when": "2025-12-02",
+    "line": "Amazon S3 increased the maximum object size to 50 TB, a 10x increase from the previous 5 TB limit. This simplifies the processing of large objects such as high-resolution videos, seismic data files, AI training datasets and more.",
+    "url": "https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-s3-maximum-object-size-50-tb/",
+    "label": "Amazon S3 increases the maximum object size to 50 TB - AWS"
+   },
+   {
+    "when": null,
+    "line": "You store these objects in one or more buckets, and each object can be up to 50 TB in size.",
+    "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html",
+    "label": "Amazon S3 objects overview - Amazon Simple Storage Service"
+   }
+  ],
+  "swap": {
+   "from": "5 TB",
+   "to": "50 TB"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "AWS’s own docs",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Firecrawl needs an account",
+     "Jina AI Reader does not search the web"
+    ],
+    "note": "Read lines from 10 of its pages.",
+    "link": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html",
+    "tries": 1,
+    "ms": 2897,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "AWS’s announcements",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Firecrawl needs an account",
+     "Jina AI Reader does not search the web"
+    ],
+    "note": "Read lines from 8 of its pages.",
+    "link": "https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-s3-maximum-object-size-50-tb/",
+    "tries": 1,
+    "ms": 1985,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   }
+  ],
+  "run": {
+   "maker": "AWS",
+   "services": 5,
+   "skipped": [
+    "Spotify Web API does not search the web",
+    "Firecrawl needs an account",
+    "Jina AI Reader does not search the web"
+   ],
+   "calls": 2,
+   "ms": 5176
+  }
+ },
+ "aws lambda functions time out after 15 minutes at most": {
+  "verdict": "was_true",
+  "summary": "Not any more. AWS announced the change on 19 November 2026.",
+  "evidence": [
+   {
+    "when": "2026-11-19",
+    "line": "AWS Lambda now supports a 30-minute function timeout for Event Functions that run on demand, doubling the previous 15-minute limit for synchronous, asynchronous, and event source mapping (ESM) invocations.",
+    "url": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/",
+    "label": "Announcing 30-minute timeout for on-demand AWS Lambda Event Functions | AWS Compute Blog"
+   },
+   {
+    "when": null,
+    "line": "The default value for this setting is 3 seconds, but you can adjust this in increments of 1 second up to a maximum value of 1,800 seconds (30 minutes).",
+    "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
+    "label": "Configure Lambda Event Function timeout - AWS Lambda"
+   }
+  ],
+  "swap": {
+   "from": "15 minutes",
+   "to": "30 minutes"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "AWS’s own docs",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Firecrawl needs an account",
+     "Spotify Web API does not search the web"
+    ],
+    "note": "Read lines from 10 of its pages.",
+    "link": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
+    "tries": 1,
+    "ms": 2145,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "AWS’s announcements",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Firecrawl needs an account",
+     "Spotify Web API does not search the web"
+    ],
+    "note": "Read lines from 8 of its pages.",
+    "link": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/",
+    "tries": 1,
+    "ms": 2363,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   }
+  ],
+  "run": {
+   "maker": "AWS",
+   "services": 5,
+   "skipped": [
+    "Firecrawl needs an account",
+    "Spotify Web API does not search the web"
+   ],
+   "calls": 2,
+   "ms": 4924
+  }
+ },
+ "sqs messages can be up to 256 kb": {
+  "verdict": "was_true",
+  "summary": "Not any more. AWS announced the change on 4 August 2025.",
+  "evidence": [
+   {
+    "when": "2025-08-04",
+    "line": "Amazon Simple Queue Service (Amazon SQS) has increased the maximum message payload size from 256 KiB to 1 MiB, enabling customers to send and receive larger messages through their Amazon SQS standard and FIFO queues.",
+    "url": "https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-sqs-max-payload-size-1mib/",
+    "label": "Amazon SQS increases maximum message payload size to 1 MiB - AWS"
+   }
+  ],
+  "swap": {
+   "from": "256 KB",
+   "to": "1 MiB"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "AWS’s own docs",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web",
+     "Firecrawl needs an account"
+    ],
+    "note": "Read lines from 10 of its pages.",
+    "link": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
+    "tries": 1,
+    "ms": 1985,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "AWS’s announcements",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web",
+     "Firecrawl needs an account"
+    ],
+    "note": "Read lines from 8 of its pages.",
+    "link": "https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-sqs-max-payload-size-1mib/",
+    "tries": 1,
+    "ms": 2047,
+    "at": "2026-12-30T18:03:00.000Z",
+    "old": false,
+    "covered": ""
+   }
+  ],
+  "run": {
+   "maker": "AWS",
+   "services": 5,
+   "skipped": [
+    "Spotify Web API does not search the web",
+    "Jina AI Reader does not search the web",
+    "Firecrawl needs an account"
+   ],
+   "calls": 2,
+   "ms": 4038
+  }
+ },
+ "shopify products are limited to 100 variants each": {
+  "verdict": "was_true",
+  "summary": "Not any more. Shopify had changed it by 1 October 2025.",
+  "evidence": [
+   {
+    "when": "2025-10-01",
+    "line": "mutations now enforce validation limits on inventory quantities as part of supporting the increased variant limit from 100 to 2048 variants per product.",
+    "url": "https://shopify.dev/changelog/posts/inventoryquantities-limit-in-mutations",
+    "label": "productVariantsBulkCreate and productVariantsBulkUpdate mutations now validate inventoryQuantities limits - Shopify developer changelog"
+   },
+   {
+    "when": null,
+    "line": "You can create up to 2,048 variants for a product.",
+    "url": "https://help.shopify.com/en/manual/products/variants/add-variants",
+    "label": "Shopify Help Center | Adding variants"
+   }
+  ],
+  "swap": {
+   "from": "100",
+   "to": "2,048"
+  },
+  "repeating": [],
+  "reading": [],
+  "steps": [
+   {
+    "job": "Shopify’s own docs",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Firecrawl needs an account"
+    ],
+    "note": "Read lines from 6 of its pages.",
+    "link": "https://shopify.dev/changelog/posts/the-product-variant-limit-is-now-2048-for-all-merchants",
+    "tries": 1,
+    "ms": 2079,
+    "at": "2026-12-30T19:25:00.000Z",
+    "old": false,
+    "covered": ""
+   },
+   {
+    "job": "Shopify’s announcements",
+    "ok": true,
+    "service": "Exa",
+    "route": "POST /search",
+    "passed": [
+     "Spotify Web API does not search the web",
+     "Firecrawl needs an account"
+    ],
+    "note": "Read lines from 4 of its pages.",
+    "link": "https://shopify.dev/changelog/posts/the-product-variant-limit-is-now-2048-for-all-merchants",
+    "tries": 1,
+    "ms": 2027,
+    "at": "2026-12-30T19:25:00.000Z",
+    "old": false,
+    "covered": ""
+   }
+  ],
+  "run": {
+   "maker": "Shopify",
+   "services": 5,
+   "skipped": [
+    "Spotify Web API does not search the web",
+    "Firecrawl needs an account"
+   ],
+   "calls": 2,
+   "ms": 6005
+  }
  }
 }

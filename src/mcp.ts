@@ -12,7 +12,7 @@ const TOOLS = [
   },
   {
     name: 'check',
-    description: 'Before you state a limit, default, price, latest version or package safety from memory, check it here. Says whether it still holds, and what is true now if not. Limits and defaults come from the docs; releases and security holes are looked up live. Covers {sources}.',
+    description: 'Before you state a limit, default, price, latest version or package safety from memory, check it here. Says whether it still holds, and what is true now if not. Knows the edit history of the docs of {sources}. For other makers such as AWS, Stripe or GitHub it reads their own site live, and it looks up releases and security holes live.',
     inputSchema: { type: 'object', properties: { claim: { type: 'string', description: 'One statement with its figure, such as "The default image loader fetches source images up to 300 MB".' } }, required: ['claim'] },
   },
   {
@@ -68,7 +68,9 @@ export async function answer(engine: Engine, router: Router, message: Call, mayA
         const fromDocs = needsLive(claim) ? null : sayChecked(engine.check(claim));
         if (!router.on && fromDocs) return say(fromDocs);
         if (!mayAskLive()) return say([fromDocs, 'NOT CHECKED LIVE. That is more than 20 live checks in a minute.'].filter(Boolean).join('\n'), !fromDocs);
-        return say([fromDocs, sayLive(await checkLive(engine, router, claim, undefined, recorded))].filter(Boolean).join('\n'));
+        const live = await checkLive(engine, router, claim, undefined, recorded);
+        // When the maker's own site settled it, "not found in our docs" would only confuse.
+        return say([live.verdict && fromDocs?.startsWith('NOT FOUND') ? null : fromDocs, sayLive(live)].filter(Boolean).join('\n'));
       }
       if (params['name'] === 'inspect') {
         const page = engine.inspect(text('url'), text('query'));

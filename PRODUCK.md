@@ -1,8 +1,21 @@
 # How Still True was built with Produck
 
-## In the product: search, then call
+## In the product: one run on the hosted router
 
-Still True doesn't come with a list of services to call. For each live job it does this, every time the answer isn't already in memory:
+For a product outside our own docs, Still True sends [one program](src/chain.ts) to `https://agentic.tryproduck.com/mcp`, through the `execute` tool. Everything below happens inside that run, with `produck.search`, `produck.getRoute` and `produck.call`:
+
+1. It searches for services that can search the web, and reads the routes of the best five.
+2. It skips those that need an account or can't do the job, and keeps the reason for the page.
+3. It puts a service that can stay on one site first. It learns that from the fields on the route's card.
+4. It makes two calls at the same time: the maker's docs, and the maker's announcements.
+5. A busy or broken service is tried once more. If it still fails, the next service takes over.
+6. It sends back only the lines we read. A page of results stays out of our server.
+
+For "An S3 object can be up to 5 TB" on 30 December it looked at five services, skipped three, made two calls and took 5.2 seconds. The statement goes in as data, so it can never become part of the program, and there is [a test for that](test/maker.test.ts).
+
+## Releases and security holes: search, then call
+
+These jobs use Produck's search and call endpoints directly. For each job it does this, every time the answer isn't already in memory:
 
 1. **Search for who can do it.** It sends the job in plain words to Produck's search, such as "find known vulnerabilities for a package version".
 2. **Look at what each service offers.** It reads the routes of the best four matches. It drops routes that need an account, and routes that need something we don't know.
@@ -13,9 +26,10 @@ On 30 December that led to three services in one check: GitHub for the latest re
 
 The code is short: [the router](src/router.ts), [the jobs](src/checker.ts), and [tests with services that hang, refuse or answer with nothing](test/live.test.ts).
 
-### Four things the real services taught us
+### Five things the real services taught us
 
 - **A 200 from the router can hold a failure.** The service's own status sits inside the reply. We read both.
+- **Running out of credits looks like an empty reply inside `execute`.** The run ends well and the call inside it holds only `out_of_credits`. We first took that for "nothing found" and nearly blamed our own rules. Now it is named on the page.
 - **An empty answer isn't good news.** OSV sends the same empty list for a safe package and for a name that doesn't exist. So a clean result needs a name we can confirm. If we can't, the verdict is "not checked".
 - **Names carry versions.** Looking up Docker Compose 5.8.1 under its old Go name raised two false alarms. The name has to end in `/v5`.
 - **Free limits are shared.** GitHub calls without an account ran out several times while we built this. That is why there is a second try, a last good answer with its time, and npm as a backup.

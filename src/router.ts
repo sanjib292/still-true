@@ -80,7 +80,8 @@ export class Router {
     for (let tries = 1; ; tries++) {
       const day = new Date(this.now()).toISOString().slice(0, 10);
       if (this.spent.day !== day) this.spent = { day, count: 0 };
-      if (++this.spent.count > this.perDay) throw new RouterError('spent', 'Today’s live checks are used up. They start again tomorrow.', tries);
+      // One run on the hosted router makes two paid calls.
+      if ((this.spent.count += endpoint === 'mcp' ? 2 : 1) > this.perDay) throw new RouterError('spent', 'Today’s live checks are used up. They start again tomorrow.', tries);
       let trouble: RouterError;
       let wait = this.pauseMs;
       try {
@@ -128,10 +129,15 @@ export class Router {
     return value;
   }
 
-  /** Runs a program on Produck's hosted MCP router, through its `execute` tool. One run may call several services. */
-  async execute(code: string, minutes = 60): Promise<{ result: unknown; at: string; ms: number; old: boolean }> {
+  /**
+   * Runs a program on Produck's hosted MCP router, through its `execute` tool. One run may call
+   * several services. A run that didn't get what it went for is not kept, so the next ask is new.
+   */
+  async execute(code: string, whole: (result: unknown) => boolean = () => true, minutes = 60): Promise<{ result: unknown; at: string; ms: number; old: boolean }> {
     const started = this.now();
-    const { body, at, old } = await this.ask('mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { code } } }, minutes);
+    const request = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'execute', arguments: { code } } };
+    const { body, at, old } = await this.ask('mcp', request, minutes);
+    if (!whole(body)) for (const kept of [this.saved, this.lastGood]) kept.delete(`mcp ${JSON.stringify(request)}`);
     return { result: body, at: new Date(at).toISOString(), ms: this.now() - started, old };
   }
 

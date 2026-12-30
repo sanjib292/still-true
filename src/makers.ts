@@ -87,4 +87,4 @@ export function makerOf(statement: string): Maker | null {
   const found = MAKERS.filter(({ pattern }) => [...statement.matchAll(pattern)].some(([word]) => !CAPITAL.test(word) || /^[A-Z]/.test(word)));
   return found.length === 1 ? { name: found[0]!.name, sites: found[0]!.sites, news: NEWS[found[0]!.name] ?? found[0]!.sites } : null;
 }
-export const makers = MAKERS.length;
+export const makers = [...new Set(MAKERS.map(({ name }) => name))].length;

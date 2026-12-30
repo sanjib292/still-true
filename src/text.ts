@@ -3,7 +3,7 @@
 const MULTIPLIER: Record<string, number> = { thousand: 1e3, k: 1e3, million: 1e6, billion: 1e9 };
 
 const UNIT: Record<string, string> = {
-  b: 'b', byte: 'b', bytes: 'b', kb: 'kb', kib: 'kb', mb: 'mb', mib: 'mb', gb: 'gb', gib: 'gb', tb: 'tb', tib: 'tb',
+  b: 'b', byte: 'b', bytes: 'b', kb: 'kb', kib: 'kb', mb: 'mb', mib: 'mb', gb: 'gb', gib: 'gb', tb: 'tb', tib: 'tb', kibibytes: 'kb', mebibytes: 'mb', gibibytes: 'gb', kilobytes: 'kb', megabytes: 'mb', gigabytes: 'gb', terabytes: 'tb',
   ms: 'ms', millisecond: 'ms', milliseconds: 'ms', s: 's', sec: 's', second: 's', seconds: 's',
   min: 'min', mins: 'min', minute: 'min', minutes: 'min', h: 'h', hour: 'h', hours: 'h',
   day: 'day', days: 'day', week: 'week', weeks: 'week', month: 'month', months: 'month', year: 'year', years: 'year',

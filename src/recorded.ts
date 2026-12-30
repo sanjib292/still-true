@@ -12,6 +12,10 @@ export const EXAMPLES = [
   'A Worker on the paid plan can be up to 10 MB.',
   'The latest version of Next.js is 16.4.',
   'lodash 4.17.20 has no known vulnerabilities.',
+  'An S3 object can be up to 5 TB',
+  'AWS Lambda functions time out after 15 minutes at most',
+  'SQS messages can be up to 256 KB',
+  'Shopify products are limited to 100 variants each',
 ];
 export const nameOf = (statement: string): string => statement.toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
 
@@ -19,7 +23,7 @@ export function loadRecorded(file = new URL('../data/recorded.json', import.meta
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Recorded) : {};
 }
 
-const day = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const day = (iso: string): string => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const complete = (live: Live): boolean => live.steps.length > 0 && live.steps.every((step) => step.ok || step.covered);
 
 /** The live answer, or the saved one when a service failed and we have one. */

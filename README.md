@@ -2,14 +2,35 @@
 
 **Still True is a search engine for coding agents that answers one question: is what I already believe still true?**
 
-Your agent learned the docs a year ago. This tells it what has changed since. For limits and defaults it searches the docs' own edit history. For releases, security holes and pages that still repeat an old figure, it searches [Produck](https://agentic.tryproduck.com) for a service that can answer, and calls it live. One pasted answer can use three: Tavily, GitHub and OSV.
+Your agent learned the docs a year ago. This tells it what has changed since. Say "an S3 object can be up to 5 TB" and one run on [Produck](https://agentic.tryproduck.com)'s hosted router finds a service that can read AWS's own site, reads its docs and its announcements, and comes back with 50 TB, since 2 December 2025. It does the same for 67 makers, from AWS to Stripe, and finds GitHub for releases and OSV for security holes. For five sets of docs it also holds every edit since January 2025.
 
 Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If our docs don't speak for something, you get no verdict instead of a guess.
 
-![Four sentences checked, three corrected](docs/still-true.png)
+![Four sentences checked, all four corrected](docs/still-true.png)
 
 **Live demo:** https://still-true-docs.vercel.app
 **Video:** coming.
+
+## What Produck does here
+
+Produck is how Still True finds out what is true today. Nothing in the code names the service that reads a maker's site.
+
+1. **One run, several services.** We send [a short program](src/chain.ts) to the `execute` tool of Produck's hosted MCP router. Inside that one run it calls `search`, reads what each service offers, and picks one.
+2. **It picks by what the job needs.** Only a service that can stay on one site goes first. A service that needs an account, or can't search the web, is skipped, and the page says so. Today that leads to Exa, with Tavily as the backup.
+3. **Two questions at once.** It reads the maker's docs for the figure today, and its announcements for the day it changed.
+4. **Our rules decide, not the service.** Pages from anyone else are thrown away. Then [the same kind of rules as for our own docs](src/makerdocs.ts) look for a line that settles it. If none does, you get no verdict and the pages to read yourself.
+
+Both models we asked to write test statements believed that a Lambda function runs for at most 15 minutes. AWS raised that to 30 on 19 November 2026, and Still True told us.
+
+**How well it does.** Two models wrote [80 statements](exam/live.json) about other makers' products, half of them false, and we committed them before the first run. Our free credits for web search ran out during that run, so 26 were never read.
+
+| Of the 54 that were read | [First and only blind run](exam/live-first-run.txt) | Same pages, after later rules |
+| --- | --- | --- |
+| Right | 19 | 24 |
+| Wrong | 2 | 0 |
+| No verdict | 33 | 30 |
+
+The second column is not a blind score, because we had seen the first. It says nothing more often than it answers, and that is on purpose.
 
 ## Three numbers
 
@@ -54,20 +75,22 @@ Ask web search how large a paid Cloudflare Worker can be, and pages still say 10
 ## How it works
 
 1. **Limits, defaults and prices** come from the docs' own history: 3,431 pages from Cloudflare, Docker, Next.js, React and Supabase, with every edit since January 2025. Each line knows when it arrived and what it replaced.
-2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. The release job asks for GitHub by name. The security and web jobs only describe what they need, and today Produck's search leads them to OSV and Tavily.
-3. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
-4. **When a service fails** the verdict is never "safe" by silence: the table below says what happens instead. For well known packages, the npm registry is asked directly as a backup, and the page says so. For five example statements we ship [the real answers we got](data/recorded.json), with their time. They show only when the services don't answer, and always say "not live".
+2. **Other makers' limits** come from their own sites, live, as described above.
+3. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. The release job asks for GitHub by name. The security and web jobs only describe what they need, and today Produck's search leads them to OSV and Tavily.
+4. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
+5. **When a service fails** the verdict is never "safe" by silence: the table below says what happens instead. For well known packages, the npm registry is asked directly as a backup, and the page says so. For nine example statements we ship [the real answers we got](data/recorded.json), with their time. They show only when the services don't answer, and always say "not live".
 
 | When this happens | It does this |
 | --- | --- |
 | A service needs an account | Skips it, says so on the page, and takes the next one |
 | Busy (429, or a 403 from the service) or a fault (5xx) | Waits as long as it's told, up to 2.5 seconds, and tries once more |
-| No answer in 8 seconds | Tries once more, then the next service |
+| Web search credits are used up | Says exactly that and gives no verdict |
+| No answer in 8 seconds, or 24 for a whole run | Tries once more, then the next service |
 | A refusal (other 4xx, or a wrong key) | Doesn't try the same request again |
 | Every service fails | Uses its last good answer from that day, marked with the time, or says "not checked" |
 | Our own Produck key | Read from the server's environment, sent only to Produck, and never sent to the page |
 
-No AI model decides what is true. The rules are in the code: [the docs check](src/engine.ts), [the live check](src/checker.ts), [the router](src/router.ts).
+No AI model decides what is true. The rules are in the code: [the docs check](src/engine.ts), [the live check](src/checker.ts), [the makers' sites](src/makerdocs.ts), [the router](src/router.ts).
 
 ## Give it to your agent
 
@@ -100,7 +123,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-57 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+68 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
@@ -108,6 +131,8 @@ node exam/replay.ts 200 2026
 node exam/outside.ts opus2
 node exam/covered.ts
 ```
+
+`node exam/live.ts 5` asks the first five live statements. It needs a key and spends about 2 credits each.
 
 `npm run fetch && npm run index` reads the docs again. `npm run build` makes a deploy package and uploads nothing.
 
@@ -122,7 +147,8 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 
 ## What it can't do
 
-- It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
+- It holds the history of five sets of docs. For the other 67 makers it only sees short extracts from their sites today, and often they don't settle it.
+- The makers are a list we wrote by hand. A product that isn't on it gets "we can't find this" and pages to read yourself.
 - It can be wrong, most often when it says yes to a figure that belongs to something close by. Read the line it quotes: that is why it always shows one.
 - It compares figures, not meaning. A statement without a number, one whose only number is a version, or one that says something is not so gets no verdict.
 - It dates a change by the day the docs were edited, not the day the product changed.

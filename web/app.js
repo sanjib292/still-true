@@ -118,8 +118,8 @@ function evidence(data) {
   return items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data);
 }
 /** The verdict that counts: the live one when only a live service can settle the statement. */
-const verdictOf = ({ data, live, state }) => (data.verdict !== 'pending' ? data.verdict : live ? live.verdict : state === 'failed' ? 'offline' : 'pending');
-const rulingOf = (item) => (item.data.verdict === 'pending' && item.live ? item.live.summary : RULING[verdictOf(item)](item.data));
+const verdictOf = ({ data, live, state }) => (data.verdict === 'not_found' && live?.verdict ? live.verdict : data.verdict !== 'pending' ? data.verdict : live ? live.verdict : state === 'failed' ? 'offline' : 'pending');
+const rulingOf = (item) => (item.live?.verdict ? item.live.summary : RULING[verdictOf(item)](item.data));
 
 /** How the statement itself looks once it has been checked. */
 function markUp(item) {
@@ -139,15 +139,16 @@ function markUp(item) {
 const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
 /** Which live services were asked, what each said, and which ones failed. */
 function asked(item) {
-  if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Asking Produck which service can answer this' : 'Asking Produck for a service that can search the web today'));
+  if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Asking Produck which service can answer this' : item.data.verdict === 'not_found' ? 'Asking Produck for a service that can read the maker’s own site right now' : 'Asking Produck for a service that can search the web today'));
   if (item.state === 'failed') return el('div', { className: 'live' }, el('p', { className: 'help' }, item.problem), again(item));
   if (!item.live?.steps.length) return item.data.answer ? el('p', { className: 'live none' }, 'No live service was needed. The docs answered this.') : null;
-  const { steps, repeating, reading } = item.live;
+  const { steps, repeating, reading, run } = item.live;
   const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return el('div', { className: 'live' },
     repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
-    reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
+    reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, run ? `${run.maker}’s own pages give no line that settles this, so read them yourself:` : 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
     el('p', { className: 'heading' }, item.live.saved ? `Not live. The services didn’t answer just now, so this is what they said on ${day(item.live.saved.slice(0, 10))}` : steps.some((step) => step.ok && step.service !== 'npm') ? 'Found and called live through Produck' : 'Asked live'),
+    run?.services ? el('p', { className: 'run' }, `One run on Produck’s router looked at ${run.services} services, skipped ${run.skipped.length} and made ${run.calls} calls in ${(run.ms / 1000).toFixed(1)} seconds.`) : null,
     el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok || step.covered ? '' : 'broken' },
       el('span', { className: 'who' }, step.service || 'No answer'),
       step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
@@ -164,7 +165,7 @@ function facts({ live }) {
 }
 function block(item, single) {
   return [el('p', { className: 'said' }, item.statement), single ? null : el('p', { className: 'ruling' }, rulingOf(item)),
-    item.data.verdict === 'pending' ? facts(item) : evidence(item.data), asked(item)].filter(Boolean);
+    item.data.verdict === 'pending' || item.live?.verdict ? facts(item) : item.state === 'waiting' && item.data.verdict === 'not_found' ? null : evidence(item.data), asked(item)].filter(Boolean);
 }
 function overall(all) {
   if (all.length === 1) return rulingOf(all[0]);
@@ -229,7 +230,7 @@ function showFind(data) {
   return [el('p', { className: 'verdict' }, answer.was[0] ? `This is today’s line. The docs changed it on ${day(answer.was[0].until)}.` : 'This is today’s line.'), el('ul', { className: 'dated' }, ...items), reading(data.size, data.pageSize)];
 }
 function nothing(data) {
-  if (/don’t speak for/.test(data.summary ?? '')) return el('p', { className: 'help' }, `We read the docs of Cloudflare, Docker, Next.js, React and Supabase. For ${data.missing[0]}, check its own docs.`);
+  if (/don’t speak for/.test(data.summary ?? '')) return el('p', { className: 'help' }, `We read the docs of Cloudflare, Docker, Next.js, React and Supabase. For ${data.missing[0]}, only its maker’s own site can settle it.`);
   if (/doesn’t name the product/.test(data.summary ?? '')) return el('p', { className: 'help' }, data.summary);
   return el('div', {},
     el('p', { className: 'help' }, data.missing?.length ? `No single line covers: ${data.missing.join(', ')}.` : 'Nothing close enough turned up.'),
@@ -296,7 +297,7 @@ box.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event
 marked.addEventListener('click', () => { marked.hidden = true; box.hidden = false; fit(); box.focus(); box.select(); });
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = box.value.trim(); if (text) set(text); else box.focus(); });
 
-const TRIES = ['express 4.17.1 has no known vulnerabilities', 'What replaced middleware in Next.js?', 'Workers can run on 3 toasters'];
+const TRIES = ['SQS messages can be up to 256 KB', 'Shopify products are limited to 100 variants each', 'What replaced middleware in Next.js?', 'Workers can run on 3 toasters'];
 $('tries').append(...TRIES.map((text) => el('button', { type: 'button', onclick: () => set(text) }, text)));
 $('command').textContent = `claude mcp add --transport http still-true ${location.origin}/mcp`;
 $('copy').addEventListener('click', async () => {
@@ -316,7 +317,10 @@ asking.then((about) => {
   $('lately').replaceChildren(...about.recent.map((change) => el('li', {}, el('button', { type: 'button', onclick: () => set(change.before, true) },
     el('span', { className: 'when' }, short(change.on)),
     el('span', {}, el('span', { className: 'said' }, ...compare(change.before, change.after).map((part) => (part.type === 'same' || !part.text.trim() ? part.text : el(part.type === 'gone' ? 'del' : 'ins', {}, part.text)))), el('span', { className: 'where' }, `${change.source}: ${change.page}`))))));
-  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.${about.live ? ' Releases and security holes are looked up live through Produck.' : ''}`;
+  const five = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  $('reads').textContent = about.live
+    ? `Knows ${number(about.makers)} more makers, from AWS to Stripe. For each one, Produck finds a service that can read their own site right now. For ${five} it also holds every docs edit since January 2025.`
+    : `Checks against ${number(about.pages)} pages of docs from ${five}, with every edit since January 2025.`;
   $('covers').textContent = `${number(about.pages)} pages of public docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   $('history').textContent = `It dates a change by the day the docs were edited, not the day the product changed. It last read them on ${day(about.sources[0].readOn)}.`;
   $('credit').replaceChildren('Quotes come from public documentation under open licences: ', ...about.sources.flatMap((source, n) => [n ? ', ' : '', link(`https://github.com/${source.repo}`, source.name), ` (${source.licence})`]), '. Still True isn’t connected to any of them.');

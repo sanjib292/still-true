@@ -2,6 +2,7 @@ import type { Engine, Role } from './engine.ts';
 import { checkLive, needsLive } from './checker.ts';
 import { answer } from './mcp.ts';
 import { complete, type Recorded } from './recorded.ts';
+import { makers } from './makers.ts';
 import { Router } from './router.ts';
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
@@ -61,8 +62,8 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       if (!input || input.length > LONGEST) return problem(400, `Add ?claim= with a statement under ${LONGEST} characters.`);
       if (!allowLive(who)) return problem(429, 'That is more than 20 live checks in a minute. Wait a minute and try again.', { 'retry-after': '60' });
       const live = await checkLive(engine, router, input, undefined, recorded);
-      // A full answer may be shared for an hour, which also saves credits. One with a failed service is always asked again.
-      return json(live, 200, { 'cache-control': !live.saved && (complete(live) || !live.steps.length) ? 'public, max-age=60, s-maxage=3600' : 'no-store' });
+      // A full answer may be shared for an hour, or a day when a maker's site was read, which also saves credits. One with a failed service is always asked again.
+      return json(live, 200, { 'cache-control': !live.saved && (complete(live) || !live.steps.length) ? `public, max-age=60, s-maxage=${live.run ? 86_400 : 3600}` : 'no-store' });
     }
     if (path === '/api/inspect') {
       const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));
@@ -72,7 +73,7 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       const found = engine.open(text('slice_id') || text('id'));
       return found ? json(found, 200, cache) : problem(404, 'No line has that id. Ids change when a page changes, so search again.');
     }
-    if (path === '/api/about') return json({ ...engine.stats, live: router.on, sources: engine.sources, recent: engine.recent() }, 200, cache);
+    if (path === '/api/about') return json({ ...engine.stats, live: router.on, makers, sources: engine.sources, recent: engine.recent() }, 200, cache);
     return problem(404, 'Nothing lives at this address.');
   };
 }

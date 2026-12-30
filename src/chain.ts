@@ -1,12 +1,13 @@
 /**
  * The program we send to Produck's hosted MCP router. It runs there, through the `execute` tool:
- * it searches for services, picks one by what the job needs, makes three calls at once, tries
- * again when a call fails for a passing reason, and brings back only the lines we read.
+ * it searches for services, picks one by what the job needs, reads the maker's docs and its
+ * announcements at once, tries again when a call fails for a passing reason, moves to the next
+ * service when it keeps failing, and brings back only the lines we read.
  * It names no service. Nothing from the web is trusted here: the answer is judged by our own rules.
  */
 export interface ChainInput { subject: string; docs: string[]; news: string[] }
 export interface ChainPage { url: string; title: string; on: string; parts: string[] }
-export interface ChainCall { job: 'docs' | 'news' | 'web'; service: string; route: string; ok: boolean; status: number; tries: number; ms: number; pages: ChainPage[] }
+export interface ChainCall { job: 'docs' | 'news'; service: string; route: string; ok: boolean; status: number; tries: number; ms: number; pages: ChainPage[] }
 export interface ChainOutput { offered: string[]; skipped: string[]; calls: ChainCall[]; ms: number }
 
 const PROGRAM = String.raw`async () => {
@@ -29,26 +30,28 @@ const PROGRAM = String.raw`async () => {
   }))).flat();
   // Only a service that can stay on one site may speak for a maker.
   const onSite = routes.filter((route) => route.fields.includes('includeDomains') || route.fields.includes('include_domains'));
-  const anywhere = [...routes.filter((route) => !onSite.includes(route)), ...onSite];
+  // The others are the backup. What they find elsewhere is thrown away afterwards.
+  const choices = [...onSite, ...routes.filter((route) => !onSite.includes(route))];
   const bodyFor = (route, query, sites, count) => {
     const has = (field) => route.fields.includes(field);
     const camel = has('includeDomains');
     return {
       query,
-      ...(sites ? (camel ? { includeDomains: sites } : { include_domains: sites }) : {}),
+      ...(camel ? { includeDomains: sites } : has('include_domains') ? { include_domains: sites } : { query: query + ' ' + sites[0] }),
       ...(has('max_results') ? { max_results: count } : {}),
       ...(camel ? { numResults: count, contents: { highlights: { query, numSentences: 3, highlightsPerUrl: 4 } } } : {}),
     };
   };
-  const call = async (job, choices, query, sites, count) => {
+  const call = async (job, query, sites, count) => {
     const from = Date.now();
     let last = { job, service: '', route: '', ok: false, status: 0, tries: 0, ms: 0, pages: [] };
     for (const route of choices.slice(0, 2)) {
       for (let tries = 1; tries <= 2; tries++) {
         const reply = await produck.call({ route_id: route.id, body: bodyFor(route, query, sites, count) }).catch((error) => ({ status: Number(error?.status) || 599 }));
-        const status = Number(reply.status ?? 200);
-        const results = reply.body?.results ?? reply.results;
-        last = { job, service: route.name, route: route.label, ok: status < 400 && Array.isArray(results), status, tries, ms: Date.now() - from, pages: [] };
+        const results = reply.body?.results;
+        // The router says "out of credits" in place of an answer, with no status of its own.
+        const status = /credit/.test(String(reply.error)) ? 402 : reply.error || !Array.isArray(results) ? Math.max(Number(reply.status) || 0, 502) : Number(reply.status ?? 200);
+        last = { job, service: route.name, route: route.label, ok: status < 400, status, tries, ms: Date.now() - from, pages: [] };
         if (last.ok) {
           last.pages = results.map((page) => ({
             url: String(page.url || ''), title: String(page.title || '').slice(0, 160), on: String(page.publishedDate || page.published_date || '').slice(0, 10),
@@ -63,9 +66,8 @@ const PROGRAM = String.raw`async () => {
     return last;
   };
   const calls = await Promise.all([
-    call('docs', onSite, input.subject, input.docs, 10),
-    call('news', onSite, input.subject + ' increased new limit announcement', input.news, 8),
-    call('web', anywhere, input.subject + ' limit', null, 10),
+    call('docs', input.subject, input.docs, 10),
+    call('news', input.subject + ' increased new limit announcement', input.news, 8),
   ]);
   return { offered: routes.map((route) => route.name), skipped, calls, ms: Date.now() - started };
 }`;

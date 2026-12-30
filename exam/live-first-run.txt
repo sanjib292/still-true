@@ -1,0 +1,91 @@
+The 80 statements in live.json, checked against their makers' own sites through Produck on 31 December 2026.
+Each was looked up once. In 26 of the 80 the credits for web search had run out, so nothing was read.
+
+First run   19 right, 2 wrong, 33 without a verdict, 26 not read
+Later rules 24 right, 0 wrong, 30 without a verdict, 26 not read
+
+The later rules were changed after seeing the first run, and run on the same saved pages, so the second line is not a blind score.
+Both writers believed that a Lambda function runs for at most 15 minutes. AWS raised that to 30 on 19 November 2026,
+so "was_true" is counted as right there.
+
+Writer Produck, first  Later rules     Statement
+true   was_true        was_true        AWS Lambda functions can run for at most 15 minutes per invocation.
+false  no verdict      no verdict      AWS Lambda's default function timeout is 30 seconds.
+true   still_true      still_true      A single DynamoDB item can be at most 400 KB.
+false  no verdict      no verdict      DynamoDB's BatchWriteItem accepts up to 100 put or delete requests per call.
+true   still_true      no verdict      Amazon SQS keeps messages for 4 days by default.
+false  not read        not read        The default visibility timeout on an Amazon SQS queue is 60 seconds.
+true   still_true      still_true      A single S3 PUT operation can upload an object of up to 5 GB.
+false  still_true      says_otherwise  S3 multipart uploads can have at most 1,000 parts.
+true   still_true      still_true      Google Cloud Run services have a default request timeout of 5 minutes.
+false  still_true      no verdict      Google Cloud Run services can be configured with a request timeout of up to 30 minutes.
+true   still_true      still_true      Google Cloud Pub/Sub messages can be up to 10 MB in size.
+true   no verdict      no verdict      A Cloud Firestore document can be at most 1 MiB.
+false  says_otherwise  says_otherwise  Firebase Realtime Database allows data to be nested up to 100 levels deep.
+true   no verdict      no verdict      Azure Functions on the Consumption plan time out after 5 minutes by default.
+false  says_otherwise  says_otherwise  Azure Queue Storage messages can be up to 256 KB in size.
+true   no verdict      no verdict      Stripe lets you attach up to 50 metadata keys to an object.
+false  says_otherwise  says_otherwise  Stripe idempotency keys can be up to 64 characters long.
+true   no verdict      no verdict      GitHub blocks pushes containing files larger than 100 MB.
+false  no verdict      no verdict      GitHub's REST API allows 1,000 requests per hour for a user authenticating with a personal access token.
+true   still_true      still_true      A GitHub Actions job on a GitHub-hosted runner can run for up to 6 hours.
+false  no verdict      no verdict      GitLab CI/CD jobs time out after 2 hours by default.
+true   no verdict      no verdict      OpenAI's Batch API accepts up to 50,000 requests in a single batch.
+false  not read        not read        OpenAI's text-embedding-3-small model returns 3,072-dimensional vectors by default.
+true   no verdict      no verdict      Slack expects your app to acknowledge an interaction payload within 3 seconds.
+false  not read        not read        A Slack message can include up to 100 Block Kit blocks.
+true   not read        not read        Discord bots can send message content of up to 2,000 characters.
+false  not read        not read        A Discord message can contain up to 25 embeds.
+true   not read        not read        Twilio's Programmable Messaging API accepts message bodies of up to 1,600 characters.
+false  no verdict      no verdict      Twilio waits up to 30 seconds for a response to an incoming voice webhook by default.
+false  was_true        was_true        Shopify products are limited to 100 variants each.
+true   not read        not read        PostgreSQL's max_connections setting defaults to 100.
+false  not read        not read        PostgreSQL truncates identifiers longer than 127 bytes by default.
+true   no verdict      still_true      MySQL's max_connections variable defaults to 151.
+false  not read        not read        MySQL's innodb_lock_wait_timeout defaults to 120 seconds.
+true   no verdict      still_true      A MongoDB BSON document can be at most 16 MB.
+false  says_otherwise  says_otherwise  A MongoDB collection can have at most 128 indexes.
+true   not read        not read        Redis ships with 16 logical databases by default.
+false  no verdict      no verdict      Kubernetes gives pods a default termination grace period of 60 seconds.
+false  no verdict      no verdict      Node.js HTTP servers use a default keepAliveTimeout of 30 seconds.
+true   not read        not read        Heroku's router terminates a request if the dyno sends no response within 30 seconds.
+true   was_true        was_true        AWS Lambda functions can run for at most 15 minutes per invocation.
+true   no verdict      still_true      Amazon SQS messages have a default visibility timeout of 30 seconds.
+true   still_true      no verdict      Amazon S3 allows a single PUT upload of up to 5 GB.
+true   still_true      still_true      Amazon DynamoDB items can be at most 400 KB in size.
+true   no verdict      no verdict      Amazon API Gateway REST APIs have a default account-level throttle of 10,000 requests per second per Region.
+true   still_true      still_true      Google Cloud Run has a default request timeout of 300 seconds.
+true   no verdict      no verdict      Google Cloud Pub/Sub has a default acknowledgement deadline of 10 seconds.
+true   no verdict      no verdict      Firestore documents have a maximum size of 1 MiB.
+true   not read        not read        GitHub's REST API allows authenticated users 5,000 requests per hour with a personal access token.
+true   not read        not read        GitHub blocks files larger than 100 MiB from being pushed to a regular repository.
+true   still_true      still_true      GitHub Actions jobs on GitHub-hosted runners can run for up to 6 hours.
+true   no verdict      no verdict      GitLab CI/CD jobs have a default project timeout of 60 minutes.
+true   no verdict      no verdict      Stripe idempotency keys can be pruned once they are at least 24 hours old.
+true   no verdict      no verdict      Slack expects an Events API request to be acknowledged within 3 seconds.
+true   no verdict      no verdict      Discord messages sent by users without Nitro are limited to 2,000 characters.
+true   no verdict      no verdict      PostgreSQL has a default max_connections setting of 100.
+true   no verdict      no verdict      MySQL listens on port 3306 by default.
+true   no verdict      still_true      MongoDB BSON documents are limited to 16 MB.
+true   still_true      still_true      Redis string values can be at most 512 MB.
+true   not read        not read        Kubernetes gives Pods a default termination grace period of 30 seconds.
+false  no verdict      no verdict      AWS Lambda gives a new function a default timeout of 30 seconds.
+false  says_otherwise  says_otherwise  Amazon SQS retains messages for 7 days by default.
+false  no verdict      no verdict      Amazon API Gateway REST APIs accept request payloads of up to 6 MB.
+false  not read        not read        AWS Step Functions Standard workflows can run for up to 90 days.
+false  no verdict      says_otherwise  Google Cloud Run services allow a default maximum of 250 concurrent requests per instance when deployed from the console.
+false  no verdict      no verdict      Firestore batched writes have a request size limit of 1 MiB.
+false  no verdict      no verdict      Azure Functions on the Consumption plan have a default timeout of 10 minutes.
+false  no verdict      no verdict      Stripe's live mode API has a global default rate limit of 1,000 requests per second.
+false  not read        not read        GitHub's REST API allows unauthenticated clients 100 requests per hour.
+false  not read        not read        OpenAI's Batch API promises completion within a 12-hour window.
+false  no verdict      says_otherwise  Discord bots can attach up to 25 embeds to a single message.
+false  not read        not read        Twilio splits a single-segment GSM-7 SMS once it exceeds 140 characters.
+false  not read        not read        Shopify's REST Admin API leak rate on standard plans is 4 requests per second.
+false  not read        not read        PostgreSQL has a default shared_buffers value of 1 GB on typical installations.
+false  not read        not read        MySQL 8.0 has a default max_connections of 100.
+false  not read        not read        Redis creates 32 logical databases by default.
+false  not read        not read        Kubernetes assigns NodePort services ports from a default range starting at 20000.
+false  not read        not read        Node.js HTTP servers have a default keepAliveTimeout of 60 seconds in version 20.
+false  not read        not read        Heroku's router times out a request if no response begins within 60 seconds.
+false  not read        not read        Netlify synchronous functions can run for up to 15 minutes.
