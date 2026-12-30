@@ -61,7 +61,7 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       if (!allowLive(who)) return problem(429, 'That is more than 20 live checks in a minute. Wait a minute and try again.', { 'retry-after': '60' });
       const live = await checkLive(engine, router, input);
       // A full answer may be kept for ten minutes. One with a failed service is always asked again.
-      return json(live, 200, { 'cache-control': live.steps.every((step) => step.ok) ? 'public, max-age=60, s-maxage=600' : 'no-store' });
+      return json(live, 200, { 'cache-control': live.steps.every((step) => step.ok || step.covered) ? 'public, max-age=60, s-maxage=600' : 'no-store' });
     }
     if (path === '/api/inspect') {
       const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));

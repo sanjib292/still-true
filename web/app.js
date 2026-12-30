@@ -148,11 +148,11 @@ function asked(item) {
     repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
     reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
     el('p', { className: 'heading' }, 'Asked live'),
-    el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok ? '' : 'broken' },
-      el('span', { className: 'who' }, step.ok ? step.service : 'No answer'),
-      el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
+    el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok || step.covered ? '' : 'broken' },
+      el('span', { className: 'who' }, step.service || 'No answer'),
+      step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
         el('span', { className: 'how' }, step.ok ? (step.old ? `The service is busy, so this is its answer from ${clock(step.at)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly.' : 'Found through Produck.'}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
-    steps.some((step) => !step.ok) ? again(item) : null);
+    steps.some((step) => !step.ok && !step.covered) ? again(item) : null);
 }
 const again = (item) => el('button', { type: 'button', className: 'again', onclick: () => item.ask() }, 'Ask again');
 

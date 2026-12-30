@@ -19,6 +19,8 @@ export interface Step {
   at: string;
   /** True when the service was busy and this is its last good answer. */
   old: boolean;
+  /** The service that was asked instead, and answered. */
+  covered: string;
 }
 export interface Evidence { when: string | null; line: string; url: string; label: string }
 export interface Page { url: string; site: string; title: string; text: string }
@@ -40,14 +42,14 @@ interface Repo { owner: string; repo: string; language: string; url: string }
 const ECOSYSTEM: Record<string, string> = { JavaScript: 'npm', TypeScript: 'npm', Python: 'PyPI', Go: 'Go', Rust: 'crates.io', Ruby: 'RubyGems', Java: 'Maven', PHP: 'Packagist' };
 
 const step = (job: string, reply: Reply, note: string, link: string | null): Step => ({
-  job, ok: true, service: reply.route.name, route: `${reply.route.method} ${reply.route.path}`, passed: reply.passed, note, link, tries: reply.tries, ms: reply.ms, at: reply.at, old: reply.old,
+  job, ok: true, service: reply.route.name, route: `${reply.route.method} ${reply.route.path}`, passed: reply.passed, note, link, tries: reply.tries, ms: reply.ms, at: reply.at, old: reply.old, covered: '',
 });
 function failed(job: string, error: unknown): Step {
   const known = error instanceof RouterError ? error : new RouterError('down', 'Something broke while asking.');
   // A service that answered with nothing did its job. Only a service that did not answer is a failure.
   if (known.trouble === 'nothing' && known.reply) return step(job, known.reply, 'It has nothing by that name.', null);
   if (!(error instanceof RouterError)) console.error(error);
-  return { job, ok: false, service: '', route: '', passed: [], note: known.message, link: null, tries: known.tries, ms: 0, at: new Date().toISOString(), old: false };
+  return { job, ok: false, service: known.service, route: '', passed: [], note: known.message, link: null, tries: known.tries, ms: 0, at: new Date().toISOString(), old: false, covered: '' };
 }
 
 const findRepo = (router: Router, project: string): Promise<{ value: Repo; reply: Reply }> =>
@@ -144,7 +146,9 @@ async function askServices(router: Router, wanted: Need, statement: string, npm:
     if (version) {
       const url = `https://www.npmjs.com/package/${sureOf.npm}`;
       got = judgeRelease([{ version, on: '', url }], wanted.version);
-      live.steps.push({ job: 'Latest release, from the npm registry instead', ok: true, service: 'npm', route: 'GET /-/package/{name}/dist-tags', passed: [], note: `The latest release there is ${version}.`, link: url, tries: 1, ms: 0, at: new Date().toISOString(), old: false });
+      const missed = live.steps.find((entry) => !entry.ok);
+      if (missed) missed.covered = 'npm';
+      live.steps.push({ job: 'Latest release, from the npm registry instead', ok: true, service: 'npm', route: 'GET /-/package/{name}/dist-tags', passed: [], note: `The latest release there is ${version}.`, link: url, tries: 1, ms: 0, at: new Date().toISOString(), old: false, covered: '' });
     }
   }
   const looked = known.status === 'fulfilled' ? known.value : null;

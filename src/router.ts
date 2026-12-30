@@ -8,6 +8,8 @@ export class RouterError extends Error {
   readonly tries: number;
   /** The service that answered with nothing, when one did. */
   readonly reply: Reply | null;
+  /** The service that failed, once one was picked. */
+  service = '';
   constructor(trouble: Trouble, message: string, tries = 1, reply: Reply | null = null) { super(message); this.trouble = trouble; this.tries = tries; this.reply = reply; }
 }
 
@@ -163,6 +165,7 @@ export class Router {
       } catch (error) {
         if (!(error instanceof RouterError)) throw error;
         last = new RouterError(error.trouble, error.message.replace('The service', route.name), error.tries);
+        last.service = route.name;
         passed.push(last.message.replace(/\.$/, ''));
         if (error.trouble === 'spent' || error.trouble === 'off') break;
       }

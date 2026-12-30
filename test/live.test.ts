@@ -157,7 +157,7 @@ test('a known project skips the search, and npm stands in when the release servi
   const live = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0', async () => '16.5.3');
   assert.ok(!calls.includes('call find'));
   assert.deepEqual(live.swap, { from: '15.5.0', to: '16.5.3' });
-  assert.deepEqual(live.steps.filter((step) => /release/.test(step.job)).map((step) => [step.service, step.ok]), [['', false], ['npm', true]]);
+  assert.deepEqual(live.steps.filter((step) => /release/.test(step.job)).map((step) => [step.service, step.ok, step.covered]), [['forge', false, 'npm'], ['npm', true, '']]);
   const none = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0', async () => null);
   assert.equal(none.verdict, 'unchecked');
 });
