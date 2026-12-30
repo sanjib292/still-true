@@ -2,7 +2,7 @@ The 80 statements in live.json, checked against their makers' own sites through 
 Each was looked up once. In 26 of the 80 the credits for web search had run out, so nothing was read.
 
 First run   19 right, 2 wrong, 33 without a verdict, 26 not read
-Later rules 33 right, 0 wrong, 21 without a verdict, 26 not read
+Later rules 34 right, 0 wrong, 20 without a verdict, 26 not read
 
 The later rules were changed after seeing the first run, and run on the same saved pages, so the second line is not a blind score.
 Both writers believed that a Lambda function runs for at most 15 minutes. AWS raised that to 30 on 19 November 2026,
@@ -18,11 +18,11 @@ false  not read        not read        The default visibility timeout on an Amaz
 true   still_true      still_true      A single S3 PUT operation can upload an object of up to 5 GB.
 false  still_true      says_otherwise  S3 multipart uploads can have at most 1,000 parts.
 true   still_true      still_true      Google Cloud Run services have a default request timeout of 5 minutes.
-false  still_true      says_otherwise  Google Cloud Run services can be configured with a request timeout of up to 30 minutes.
+false  still_true      no verdict      Google Cloud Run services can be configured with a request timeout of up to 30 minutes.
 true   still_true      still_true      Google Cloud Pub/Sub messages can be up to 10 MB in size.
 true   no verdict      still_true      A Cloud Firestore document can be at most 1 MiB.
 false  says_otherwise  says_otherwise  Firebase Realtime Database allows data to be nested up to 100 levels deep.
-true   no verdict      no verdict      Azure Functions on the Consumption plan time out after 5 minutes by default.
+true   no verdict      still_true      Azure Functions on the Consumption plan time out after 5 minutes by default.
 false  says_otherwise  says_otherwise  Azure Queue Storage messages can be up to 256 KB in size.
 true   no verdict      no verdict      Stripe lets you attach up to 50 metadata keys to an object.
 false  says_otherwise  says_otherwise  Stripe idempotency keys can be up to 64 characters long.
@@ -75,7 +75,7 @@ false  no verdict      no verdict      Amazon API Gateway REST APIs accept reque
 false  not read        not read        AWS Step Functions Standard workflows can run for up to 90 days.
 false  no verdict      says_otherwise  Google Cloud Run services allow a default maximum of 250 concurrent requests per instance when deployed from the console.
 false  no verdict      no verdict      Firestore batched writes have a request size limit of 1 MiB.
-false  no verdict      no verdict      Azure Functions on the Consumption plan have a default timeout of 10 minutes.
+false  no verdict      says_otherwise  Azure Functions on the Consumption plan have a default timeout of 10 minutes.
 false  no verdict      no verdict      Stripe's live mode API has a global default rate limit of 1,000 requests per second.
 false  not read        not read        GitHub's REST API allows unauthenticated clients 100 requests per hour.
 false  not read        not read        OpenAI's Batch API promises completion within a 12-hour window.

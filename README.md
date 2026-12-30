@@ -28,11 +28,11 @@ Both models we asked to write test statements believed that a Lambda function ru
 
 | Of the 54 that were read | [First and only blind run](exam/live-first-run.txt) | Same pages, after later rules (not blind) |
 | --- | --- | --- |
-| Right | 19 | 33 |
+| Right | 19 | 34 |
 | Wrong | 2 | 0 |
-| No verdict | 33 | 21 |
+| No verdict | 33 | 20 |
 
-We changed the rules after seeing the first run, so only the first column is a fair test. With the makers' pages read directly as well, all 80 give 37 right, 0 wrong and 43 without a verdict, also not blind. It says nothing more often than it answers, and that is on purpose.
+We changed the rules after seeing the first run, so only the first column is a fair test. With the makers' pages read directly as well, all 80 give 38 right, 0 wrong and 42 without a verdict, also not blind. On [52 more](exam/direct.json) that we wrote ourselves, those pages alone gave 14 right and 2 wrong the first time. We then fixed the rules behind those 2. It says nothing more often than it answers, and that is on purpose.
 
 ## Three numbers
 
@@ -125,7 +125,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-71 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+73 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held

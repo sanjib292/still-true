@@ -7,7 +7,7 @@ import type { Line } from './history.ts';
 import type { Maker } from './makers.ts';
 import { parse } from './markdown.ts';
 import type { Router } from './router.ts';
-import { advice, agrees, defaultOf, denies, onlyVersions, partsFor, unversioned } from './sense.ts';
+import { advice, agrees, defaultOf, denies, onlyVersions, partsFor, unversioned, digits } from './sense.ts';
 import { bare, counted, kindOf, namesYear, sameValue, squash, values, words, type Value } from './text.ts';
 
 /** Asks for the subject and leaves the figure out, so the search is not pushed towards pages that repeat it. */
@@ -89,11 +89,14 @@ const narrower = (line: string, about: string[]): boolean => {
   const label = line.replace(/^\|\s*/, '').split(' | ')[0]!.replace(/^[A-Z][\w ]{0,24}:\s/, '');
   return new Set(words(label).filter((word) => !/\d/.test(word) && !about.includes(word) && !PLAIN.has(word) && !SOFT.has(word) && !FILLER.has(word))).size >= 2;
 };
+/** A default is not the most you can have, and neither is a minimum. A "default quota" is. */
+const CEILING = /\b(up to|at most|max(imum)?|limit(ed)?|no more than)\b/i;
+const usualOnly = (part: string): boolean => /\b(defaults?|min(imum)?)\b/i.test(part) && !/\b(up to|at most|max(imum)?|limit(s|ed)?|quotas?|extended|increased?)\b/i.test(part);
 /** "Live mode: 100 requests per second. Sandbox: 25": each figure belongs to the words around it, so only the best match counts. */
 function nearest(statement: string, line: string, about: string[], kind: string, things: string[]): Value[] {
   // In a sentence, "for Managed Instances" may stand far from its figure. In a table row, each cell speaks for itself.
   const usual = line.includes(' | ') ? line : line.split(/(?<=[a-z)%])\.\s+/).filter((sentence) => !special(statement, sentence)).join('. ');
-  const cuts = usual.split(/(?<=[a-z)%])\s*[;,|/]\s+|(?<=[a-z)%])\.\s+|\s+(?:and|or|while|but|whereas)\s+|(?<=\bper (?:second|minute|hour|day|month))\s+/i).filter((part) => !special(statement, part) && !otherPart(statement, part)).map((part) => {
+  const cuts = usual.split(/(?<=[a-z)%])\s*[;,|/]\s+|(?<=[a-z)%])\.\s+|\s+(?:and|or|while|but|whereas)\s+|(?<=\bper (?:second|minute|hour|day|month))\s+/i).filter((part) => !special(statement, part) && !otherPart(statement, part) && !(CEILING.test(statement) && usualOnly(part))).map((part) => {
     const own = new Set(words(part));
     const counts = line.includes(' | ') || things.every((thing) => own.has(thing));
     return { given: counts ? values(part).filter((value) => kindOf(value) === kind) : [], held: about.filter((word) => own.has(word)).length };
@@ -106,9 +109,9 @@ function nearest(statement: string, line: string, about: string[], kind: string,
  * Looks at every line about the same thing and counts the pages behind each figure. The claimed
  * figure has to be the one most pages give. A figure on one stray line settles nothing.
  */
-export function judgeMaker(maker: Maker, extracts: ChainPage[], said: string): MakerVerdict {
+export function judgeMaker(maker: Maker, extracts: ChainPage[], claim: string): MakerVerdict {
   // "Lambda's" is about Lambda. The stray "s" would be a word no line can match.
-  const statement = said.replace(/(?<=\w)[’']s\b/g, '');
+  const statement = digits(claim).replace(/(?<=\w)[’']s\b/g, '');
   const none: MakerVerdict = { verdict: null, quote: null, change: null, pages: 0, swap: null };
   const facts = values(statement);
   if (facts.length !== 1 || denies(statement) || onlyVersions(statement) || namesYear(statement)) return none;
@@ -127,10 +130,12 @@ export function judgeMaker(maker: Maker, extracts: ChainPage[], said: string): M
   const byDefault = about.includes('default');
   const changes: { quote: Quote; now: Value[] }[] = [];
   const votes: { value: Value; pages: Set<string>; best: { quote: Quote; score: number; whole: boolean } }[] = [];
+  // A heading alone is too thin to call somebody wrong, so the line has to name the thing too.
+  const named = (line: string): boolean => { const has = new Set(words(joined(line))); return about.some((word) => word !== 'default' && has.has(word)); };
   const lines = extracts.flatMap((extract) => linesOf(extract).map((line) => {
     const near = new Set(words(joined(`${line.text} ${line.headings.join(' ')}`)));
     const path = new URL(extract.url).pathname.replace(/[^A-Za-z0-9]+|(?<=[a-z])(?=[A-Z])/g, ' ');
-    return { text: line.text, under: line.headings.length > 1 ? line.headings.at(-1)! : '', said: `${line.text} ${line.headings.join(' ')}`, near, wide: new Set([...near, ...words(joined(`${extract.title} ${path}`))]), quote: { line: line.text.replace(/^\|\s*|\s*\|$/g, ''), url: extract.url, page: extract.title, on: extract.on } };
+    return { text: digits(line.text), under: line.headings.length > 1 ? line.headings.at(-1)! : '', said: `${line.text} ${line.headings.join(' ')}`, near, wide: new Set([...near, ...words(joined(`${extract.title} ${path}`))]), quote: { line: line.text.replace(/^\|\s*|\s*\|$/g, ''), url: extract.url, page: extract.title, on: extract.on } };
   })).map((line) => ({ ...line, missed: about.filter((word) => !line.wide.has(word)).length })).filter(({ missed }) => missed <= Math.floor(about.length / 4));
   for (const { text, under, said, near, wide, quote, missed } of lines) {
     const move = moved(text);
@@ -138,17 +143,23 @@ export function judgeMaker(maker: Maker, extracts: ChainPage[], said: string): M
       if (!special(statement, text) && move.old.some((value) => sameValue(value, fact)) && !move.now.some((value) => sameValue(value, fact))) changes.push({ quote, now: move.now });
       continue;
     }
-    if (!speaksToday(quote.url) || special(statement, new URL(quote.url).pathname) || special(statement, quote.page) || text.length > 700 || NOT_A_RULE.test(text) || !RULE.test(text) || advice(text) || (text.includes(' | ') && otherPart(statement, text)) || otherPart(statement, under) || narrower(text, [...about, ...own])) continue;
+    if (!speaksToday(quote.url) || special(statement, new URL(quote.url).pathname) || special(statement, quote.page) || text.length > 700 || NOT_A_RULE.test(text) || !RULE.test(text) || advice(text) || (text.includes(' | ') && otherPart(statement, text)) || (otherPart(statement, under) && !(under.includes(',') && named(under))) || narrower(text, [...about, ...own])) continue;
     // The thing itself has to be on the line or its heading. The product may stand in the page's title.
     const held = about.filter((word) => near.has(word) || (product.has(word) && wide.has(word))).length;
     if (!about.some((word) => near.has(word)) || held < Math.ceil(about.length * 0.6) || !agrees(statement, said) || (byDefault && !near.has('default')) || !things.every((thing) => near.has(thing))) continue;
     const set = byDefault ? defaultOf(text) ?? values(/\bdefaults?\b[^.;|]{0,70}?(\d[\d,.]*(?:\s?[a-z%]+)?)/i.exec(text)?.[1] ?? '').find((value) => kindOf(value) === kind) ?? null : null;
-    const given = byDefault ? (set ? [set] : []) : partsFor(statement, unversioned(text)).flatMap((part) => nearest(statement, part, about, kind, things));
+    const given = byDefault ? (set ? [set] : []) : partsFor(statement, unversioned(text.replace(/\bdefault and max(imum)?\b/gi, 'maximum'))).flatMap((part) => nearest(statement, part, about, kind, things));
     const score = held / about.length - missed * 0.35 + loose.filter((word) => near.has(word)).length * 0.1 + (/\b(max(imum)?|up to|limit|cannot exceed|at most|default)\b/i.test(text) ? 0.5 : 0) - Math.max(0, near.size - 14) / 60;
     for (const value of given.filter((entry) => kindOf(entry) === kind)) {
       const vote = votes.find((entry) => sameValue(entry.value, value));
       if (!vote) votes.push({ value, pages: new Set([quote.url]), best: { quote, score, whole: missed === 0 && held === about.length } });
-      else { vote.pages.add(quote.url); if (score > vote.best.score) vote.best = { quote, score, whole: missed === 0 && held === about.length }; }
+      else {
+        vote.pages.add(quote.url);
+        const higher = score > vote.best.score;
+        // Of two lines with the same figure, the one that names the thing is the one to show.
+        const shown = named(text) === named(vote.best.quote.line) ? (higher ? quote : vote.best.quote) : named(text) ? quote : vote.best.quote;
+        vote.best = higher ? { quote: shown, score, whole: missed === 0 && held === about.length } : { ...vote.best, quote: shown };
+      }
     }
   }
   const rank = (vote: (typeof votes)[number]): number => vote.pages.size + vote.best.score + (vote.best.whole ? 0.5 : 0);
@@ -168,6 +179,6 @@ export function judgeMaker(maker: Maker, extracts: ChainPage[], said: string): M
     return { verdict: 'was_true', quote: agreed ? agreed.best.quote : dated, change: dated, pages: agreed?.pages.size ?? 1, swap: swap(`${agreed ? agreed.best.quote.line : ''} ${change.quote.line}`, now) };
   }
   if (mine && (!rival || rank(mine) > rank(rival))) return { verdict: 'still_true', quote: mine.best.quote, change: null, pages: mine.pages.size, swap: null };
-  if (rival && rival.best.score >= 1 && (rival.pages.size > 1 || rival.best.whole) && !otherPart(statement, rival.best.quote.line) && (!mine || (mine.best.score < rival.best.score && rival.pages.size >= mine.pages.size * 2 + 1))) return { verdict: 'says_otherwise', quote: rival.best.quote, change: null, pages: rival.pages.size, swap: swap(rival.best.quote.line, rival.value) };
+  if (rival && rival.best.score >= 1 && named(rival.best.quote.line) && (rival.pages.size > 1 || rival.best.whole) && !otherPart(statement, rival.best.quote.line) && (!mine || (mine.best.score < rival.best.score && rival.pages.size >= mine.pages.size * 2 + 1))) return { verdict: 'says_otherwise', quote: rival.best.quote, change: null, pages: rival.pages.size, swap: swap(rival.best.quote.line, rival.value) };
   return none;
 }

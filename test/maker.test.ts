@@ -162,3 +162,15 @@ test('only listed pages are read, and only as plain text from the same site', as
   assert.deepEqual(await readPages(aws, say, served(LIMITS, 'text/html')), []);
   assert.deepEqual(await readPages(aws, say, served(LIMITS, 'text/markdown', 500)), []);
 });
+
+const pageOf = (text: string): Parameters<typeof judgeMaker>[1] => [{ title: 'Webhooks', url: 'https://docs.stripe.com/webhooks', on: '', parts: [text] }];
+test('a line that only its heading ties to the statement calls nobody wrong', () => {
+  const stripe = makerOf('Stripe')!;
+  const resend = '# Webhooks\n\n## Manual retries\n\nIn the Dashboard, click Resend when looking at an event. This works for up to 15 days after it was created.\n';
+  assert.equal(judgeMaker(stripe, pageOf(resend), 'Stripe retries webhooks for 3 days').verdict, null);
+});
+test('a default is not a maximum, and figures in words count', () => {
+  const page = pageOf('# Amazon SQS message quotas\n\n## Visibility timeout\n\n- The default visibility timeout for a message is 30 seconds. The minimum is 0 seconds. The maximum is 12 hours.\n');
+  assert.equal(judgeMaker(aws, page, 'Amazon SQS visibility timeout can be at most 12 hours').verdict, 'still_true');
+  assert.equal(judgeMaker(aws, page, 'Amazon SQS visibility timeout can be at most six hours').verdict, 'says_otherwise');
+});
