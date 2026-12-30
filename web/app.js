@@ -119,7 +119,7 @@ function evidence(data) {
 }
 /** The verdict that counts: the live one when only a live service can settle the statement. */
 const verdictOf = ({ data, live, state }) => (data.verdict === 'not_found' && live?.verdict ? live.verdict : data.verdict !== 'pending' ? data.verdict : live ? live.verdict : state === 'failed' ? 'offline' : 'pending');
-const rulingOf = (item) => (item.live?.verdict ? item.live.summary : RULING[verdictOf(item)](item.data));
+const rulingOf = (item) => (item.live?.verdict ? item.live.summary : item.state === 'waiting' && item.data.verdict === 'not_found' ? 'Not in the docs we hold, so we’re asking live.' : RULING[verdictOf(item)](item.data));
 
 /** How the statement itself looks once it has been checked. */
 function markUp(item) {
