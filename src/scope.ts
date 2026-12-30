@@ -17,10 +17,10 @@ const ANY = 'postgres|postgresql|mysql|mariadb|sqlite|redis|valkey|memcached|mon
 const OUTSIDE = [new RegExp(`(?<![\\w.])(${EXACT})(?!\\w|\\.\\w)`, 'g'), new RegExp(`(?<![\\w.])(${ANY})(?!\\w)`, 'gi')];
 
 export interface Scope { ours: Set<string> | null; outside: string[] }
-export function scope(claim: string): Scope {
-  const ours = new Set<string>();
+export function scope(claim: string, sources: { id: string; name: string }[]): Scope {
+  const ours = new Set(sources.filter(({ name }) => claim.toLowerCase().split(/[^a-z0-9.]+/).includes(name.toLowerCase())).map(({ id }) => id));
   let rest = claim;
-  for (const [name, sources] of OURS) if (name.test(claim)) { for (const id of sources) ours.add(id); rest = rest.replace(new RegExp(name.source, `${name.flags}g`), ' '); }
+  for (const [name, ids] of OURS) if (name.test(claim)) { for (const id of ids) ours.add(id); rest = rest.replace(new RegExp(name.source, `${name.flags}g`), ' '); }
   const outside = [...new Set(OUTSIDE.flatMap((names) => [...rest.matchAll(names)].map((match) => match[1] as string)))];
   return { ours: ours.size ? ours : null, outside };
 }

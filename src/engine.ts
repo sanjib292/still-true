@@ -180,7 +180,7 @@ export class Engine {
     const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
     // Units help to rank lines, but "a year has 365 days" is not about days.
     const about = new Set(words(bare(claim)).filter((term) => !/^\d/.test(term)));
-    const { ours, outside } = scope(claim);
+    const { ours, outside } = scope(claim, this.sources);
     // "3 toasters" and "3 regions" are both 3. They can only be compared when the line counts the same thing.
     const things = counted(claim);
     let pageSize = 0;
@@ -234,7 +234,9 @@ export class Engine {
         ? result('mixed', `The docs changed this on ${past.until}. Another line still gives your figure, so read both.`, answer, [], was, this.hit(elsewhere, elsewhere.line))
         : result('was_true', `The docs said this until ${past.until}. They now say something else.`, answer, [], was);
     }
-    if (other) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
+    // A "no" is the costliest mistake, so it needs a statement that names the product whose page this is.
+    if (other && ours) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
+    if (other) return result('not_found', 'The closest line gives a different figure, but the statement doesn’t name the product that page is about. Name the product to compare them.', null);
     return result('not_found', 'No page in the index gives this figure, now or before.', null, subject.filter((term) => !top.matched.has(term)));
   }
 

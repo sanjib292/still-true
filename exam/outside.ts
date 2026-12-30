@@ -1,9 +1,10 @@
-/** Facts these docs do not speak for: any verdict is a miss. Usage: node exam/outside.ts seen|held [quiet] */
+/** Facts these docs do not speak for: any verdict is a miss. Usage: node exam/outside.ts seen|held|opus|sonnet [quiet] */
 import { readFileSync } from 'node:fs';
 import { load } from '../src/load.ts';
 
-const set = process.argv[2] === 'held' ? 'held' : 'seen';
-const cases = (JSON.parse(readFileSync(new URL('outside.json', import.meta.url), 'utf8')) as Record<string, string[]>)[set] ?? [];
+const set = process.argv[2] ?? 'seen';
+const file = set === 'opus' || set === 'sonnet' ? 'strangers.json' : 'outside.json';
+const cases = (JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as Record<string, string[]>)[set] ?? [];
 const engine = load();
 const count: Record<string, number> = {};
 for (const statement of cases) {

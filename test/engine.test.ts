@@ -8,7 +8,8 @@ import { Engine, gives, wanted } from '../src/engine.ts';
 import { edits } from '../src/git.ts';
 import { dateLines } from '../src/history.ts';
 import { parse } from '../src/markdown.ts';
-import { sameValue, values, words } from '../src/text.ts';
+import { scope } from '../src/scope.ts';
+import { counted, sameValue, values, words } from '../src/text.ts';
 import type { IndexFile } from '../src/types.ts';
 
 /** A tiny docs site with two edits, so the tests need no download. */
@@ -34,6 +35,30 @@ test('an old figure is caught, with its date and the new line', () => {
 });
 test("today's figure is confirmed", () => assert.equal(engine.check('A kettle waits 45 seconds before it switches off').verdict, 'still_true'));
 test('a figure that was never there is refused', () => assert.equal(engine.check('A kettle waits 90 seconds before it switches off').verdict, 'says_otherwise'));
+test('a line about something else never says no to a statement that names no product of ours', () => assert.equal(engine.check('It waits 90 seconds before it switches off').verdict, 'not_found'));
+test('a product our docs do not speak for gets no verdict', () => {
+  const got = engine.check('Postgres waits 45 seconds before it switches off');
+  assert.equal(got.verdict, 'not_found');
+  assert.deepEqual(got.missing, ['Postgres']);
+  assert.deepEqual(scope('Supabase runs Postgres', []).outside, ['Postgres']);
+  assert.ok(scope('Supabase runs Postgres', []).ours?.has('supabase'));
+});
+test('plain numbers are compared only when they count the same thing', () => {
+  assert.deepEqual(counted('4 slices, 10 MB and 3 regions'), ['slic', 'region']);
+  assert.equal(engine.check('A kettle switches off after 45 lamps').verdict, 'not_found');
+});
+test('a removed line is not a correction', () => {
+  const made = site();
+  const { lines, gone } = dateLines([
+    { commit: 'a', date: '2025-01-01', source: '---\ntitle: Kettle limits\n---\n\nA kettle whistles for 20 seconds when the water is ready.\n\nKettles are blue.\n', first: true },
+    { commit: 'b', date: '2026-02-03', source: '---\ntitle: Kettle limits\n---\n\nKettles are blue.\n\nSpare lids are sold in shops.\n', first: false },
+  ]);
+  Object.assign(made.pages[0]!, { lines, gone });
+  const got = new Engine([made]).check('A kettle whistles for 20 seconds when the water is ready');
+  assert.equal(got.verdict, 'not_found');
+  assert.equal(got.was?.until, '2026-02-03');
+  assert.match(got.summary, /may still be true/);
+});
 test('the free column does not confirm the paid plan', () => assert.notEqual(engine.check('The paid kettle size is 3 MB').verdict, 'still_true'));
 test('something the pages never mention gets an honest no', () => {
   assert.equal(engine.check('The toaster takes 4 slices of bread').verdict, 'not_found');

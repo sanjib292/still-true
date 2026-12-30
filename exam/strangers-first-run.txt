@@ -1,0 +1,42 @@
+First and only run on the blind set, engine 4adce3d, 30 December 2026
+MISS  The HTTP status code for a missing page is 404.
+      says_otherwise: Error Code: 10033 | S3 Code: MissingContentLength | HTTP Status: 411 | Details: Content-Length header required but missing. | Recommended Fix: Include the Content-Length 
+      https://developers.cloudflare.com/r2/api/error-codes/
+MISS  HTTPS traffic uses port 443 by default.
+      still_true: addr (string): Hostname or hostname glob pattern to match, with an optional port such as api.example.com:8443. Use * to intercept all HTTPS traffic on port 443.
+      https://developers.cloudflare.com/containers/api/durable-object-container/
+MISS  an IPv6 address is 128 bits long
+      says_otherwise: If no IPv6 pools are included in Docker Engine's default-address-pools, and no --subnet option is given, Unique Local Addresses (ULAs) will be used when IPv6 is enabled. 
+      https://docs.docker.com/engine/daemon/ipv6/
+MISS  A 503 response indicates that the service is unavailable.
+      still_true: For more on diagnosing 503 responses, see Edge Function 503 response.
+      https://supabase.com/docs/guides/functions/status-codes
+opus: 56 of 60 rightly left unjudged. 4 judged from a page that does not speak for them {"says_otherwise":2,"still_true":2}
+MISS  The HTTP status code for "Too Many Requests" is 429.
+      still_true: Error Code: 10058 | S3 Code: TooManyRequests | HTTP Status: 429 | Details: Rate limit exceeded. Often caused by multiple concurrent requests to the same object key (limit
+      https://developers.cloudflare.com/r2/api/error-codes/
+MISS  IPv6 addresses are 128 bits long.
+      says_otherwise: If no IPv6 pools are included in Docker Engine's default-address-pools, and no --subnet option is given, Unique Local Addresses (ULAs) will be used when IPv6 is enabled. 
+      https://docs.docker.com/engine/daemon/ipv6/
+MISS  git's full SHA-1 commit hashes are 40 hex characters, right?
+      still_true: When you use a commit hash as the ref in the URL fragment, use the full, 40-character string SHA-1 hash of the commit.
+      https://docs.docker.com/build/concepts/context/
+MISS  The maximum length of a DNS label is 63 characters.
+      still_true: DNS labels have a maximum length of 63 characters and cannot begin or end with a dash.
+      https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+MISS  The default port for HTTPS is 443.
+      still_true: interceptOutboundHttps() intercepts HTTPS on port 443 by default.
+      https://developers.cloudflare.com/containers/api/durable-object-container/
+MISS  ASCII defines 128 characters.
+      says_otherwise: Uses a combination of ASCII characters, shorter than 32 characters, and uses dashes (-) instead of spaces.
+      https://developers.cloudflare.com/d1/get-started/
+MISS  Ethernet's standard MTU is 1500 bytes.
+      still_true: Keep UDP payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU.
+      https://developers.cloudflare.com/workers/runtime-apis/handlers/connect/
+MISS  HTTP/2 was published as a standard in 2015.
+      says_otherwise: To test full duplex, start a Chat call that reads messages from standard input. Buf requires HTTP/2 for this method, so use the deployed endpoint rather than the local HT
+      https://developers.cloudflare.com/workers/runtime-apis/grpc/
+MISS  Unix time counts seconds since January 1st of 1970.
+      still_true: Unix timestamps, which correspond to seconds since January 1st, 1970 at midnight. This is always in UTC.
+      https://developers.cloudflare.com/d1/reference/time-travel/
+sonnet: 51 of 60 rightly left unjudged. 9 judged from a page that does not speak for them {"still_true":6,"says_otherwise":3}
