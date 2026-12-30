@@ -2,7 +2,7 @@
 
 **Still True is a search engine for coding agents that answers one question: is what I already believe still true?**
 
-Your agent learned the docs a year ago. This tells it what has changed since.
+Your agent learned the docs a year ago. This tells it what has changed since. For limits and defaults it searches the docs' own edit history. For releases, security holes and pages that still repeat an old figure, it searches [Produck](https://agentic.tryproduck.com) for a service that can answer, and calls it live. One pasted answer can use three: Tavily, GitHub and OSV.
 
 Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If our docs don't speak for something, you get no verdict instead of a guess.
 
@@ -56,7 +56,16 @@ Ask web search how large a paid Cloudflare Worker can be, and pages still say 10
 1. **Limits, defaults and prices** come from the docs' own history: 3,431 pages from Cloudflare, Docker, Next.js, React and Supabase, with every edit since January 2025. Each line knows when it arrived and what it replaced.
 2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. The release job asks for GitHub by name. The security and web jobs only describe what they need, and today Produck's search leads them to OSV and Tavily.
 3. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
-4. **When a service fails** it tries once more, then the next service. If nothing answers, the verdict is "not checked", never "safe". For well known packages, the npm registry is asked directly as a backup, and the page says so. For five example statements we ship [the real answers we got](data/recorded.json), with their time. They show only when the services don't answer, and always say "not live".
+4. **When a service fails** the verdict is never "safe" by silence: the table below says what happens instead. For well known packages, the npm registry is asked directly as a backup, and the page says so. For five example statements we ship [the real answers we got](data/recorded.json), with their time. They show only when the services don't answer, and always say "not live".
+
+| When this happens | It does this |
+| --- | --- |
+| A service needs an account | Skips it, says so on the page, and takes the next one |
+| Busy (429, or a 403 from the service) or a fault (5xx) | Waits as long as it's told, up to 2.5 seconds, and tries once more |
+| No answer in 8 seconds | Tries once more, then the next service |
+| A refusal (other 4xx, or a wrong key) | Doesn't try the same request again |
+| Every service fails | Uses its last good answer from that day, marked with the time, or says "not checked" |
+| Our own Produck key | Read from the server's environment, sent only to Produck, and never sent to the page |
 
 No AI model decides what is true. The rules are in the code: [the docs check](src/engine.ts), [the live check](src/checker.ts), [the router](src/router.ts).
 
