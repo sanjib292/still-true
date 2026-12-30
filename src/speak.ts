@@ -1,3 +1,4 @@
+import type { Live } from './checker.ts';
 import type { Checked, Found, Hit, NotFound } from './engine.ts';
 
 /** Short plain text for an agent. Page text always sits between quote marks, as data. */
@@ -28,5 +29,14 @@ export function sayChecked(result: Checked): string {
     result.was && !result.answer ? `Page: ${result.was.url}` : '',
     result.closest ? `Closest line: ${quote(result.closest.line)}\n${result.closest.url}` : '',
     result.verdict === 'not_found' ? 'Do not repeat the statement as a fact.' : '',
+  ].filter(Boolean).join('\n');
+}
+
+export function sayLive(live: Live): string {
+  const title = { still_true: 'STILL TRUE', was_true: 'WAS TRUE, NOT NOW', mixed: 'MIXED', says_otherwise: 'NOT TRUE', no_figure: 'NO VERDICT', not_found: 'NOT FOUND', unchecked: 'NOT CHECKED' };
+  return [
+    live.verdict ? `${title[live.verdict]}. ${live.summary}` : '',
+    ...live.evidence.map((item) => `${quote(item.line)} ${item.url}${item.when ? ` (${item.when})` : ''}`),
+    ...live.steps.map((step) => (step.ok ? `Asked ${step.service} live at ${step.at}: ${step.note}` : `Live check failed. ${step.job}: ${step.note}`)),
   ].filter(Boolean).join('\n');
 }

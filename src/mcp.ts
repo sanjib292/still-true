@@ -1,5 +1,7 @@
 import type { Engine, Role } from './engine.ts';
-import { sayChecked, sayFound } from './speak.ts';
+import { checkLive, needsLive } from './checker.ts';
+import type { Router } from './router.ts';
+import { sayChecked, sayFound, sayLive } from './speak.ts';
 
 const TOOLS = [
   {
@@ -9,7 +11,7 @@ const TOOLS = [
   },
   {
     name: 'check',
-    description: 'Before you state a limit, default, price or version from memory, check it here. Says whether the page still gives that figure, and what it says now if not. Covers {sources}.',
+    description: 'Before you state a limit, default, price, latest version or package safety from memory, check it here. Says whether it still holds, and what is true now if not. Limits and defaults come from the docs; releases and security holes are looked up live. Covers {sources}.',
     inputSchema: { type: 'object', properties: { claim: { type: 'string', description: 'One statement with its figure, such as "The default image loader fetches source images up to 300 MB".' } }, required: ['claim'] },
   },
   {
@@ -28,7 +30,7 @@ const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 interface Call { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> }
 
 /** One message in, one message out. `null` means the message needs no answer. */
-export function answer(engine: Engine, message: Call): object | null {
+export async function answer(engine: Engine, router: Router, message: Call, mayAskLive: () => boolean = () => true): Promise<object | null> {
   const id = message.id ?? null;
   const ok = (result: object): object => ({ jsonrpc: '2.0', id, result });
   const fail = (code: number, text: string): object => ({ jsonrpc: '2.0', id, error: { code, message: text } });
@@ -59,7 +61,14 @@ export function answer(engine: Engine, message: Call): object | null {
         const links = engine.links(text('query'), { ...(['builder', 'buyer', 'security'].includes(role) ? { role: role as Role } : {}), ...(freshness ? { freshness } : {}) }, 3);
         return say(`${sayFound(engine.find(text('query'), since ? { changedSince: since } : {}))}${links.length ? `\nOther pages:\n${links.map((link) => `${link.url} (${link.date ? `edited ${link.date}` : 'not edited since 2025 began'}, trust ${link.trust}). ${link.reason}`).join('\n')}` : ''}`);
       }
-      if (params['name'] === 'check') return text('claim') ? say(sayChecked(engine.check(text('claim')))) : say('Give a claim.', true);
+      if (params['name'] === 'check') {
+        const claim = text('claim');
+        if (!claim) return say('Give a claim.', true);
+        const fromDocs = needsLive(claim) ? null : sayChecked(engine.check(claim));
+        if (!router.on && fromDocs) return say(fromDocs);
+        if (!mayAskLive()) return say([fromDocs, 'NOT CHECKED LIVE. That is more than 20 live checks in a minute.'].filter(Boolean).join('\n'), !fromDocs);
+        return say([fromDocs, sayLive(await checkLive(engine, router, claim))].filter(Boolean).join('\n'));
+      }
       if (params['name'] === 'inspect') {
         const page = engine.inspect(text('url'), text('query'));
         return page ? say([`${page.title}: ${page.url}`, ...page.warnings.map((warning) => `Watch out: ${warning}`), page.best ? `Best line: "${page.best.line.replace(/"/g, "'")}" (${page.best.slice_id})` : '', 'Sections:', ...page.outline.slice(0, 40).map((part) => `${part.slice_id} ${part.heading} (${part.lines} lines)`)].filter(Boolean).join('\n')) : say('That page is not one of the docs this engine reads.', true);

@@ -4,11 +4,13 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { load } from './load.ts';
+import { Router } from './router.ts';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const port = Number(process.env['PORT'] ?? 4747);
-const app = createApp(load());
+// The key is read from the environment and never leaves this process.
+const app = createApp(load(), new Router({ key: process.env['PRODUCK_API_KEY'], perDay: Number(process.env['LIVE_PER_DAY'] ?? 400) }));
 
 createServer(async (req, res) => {
   try {

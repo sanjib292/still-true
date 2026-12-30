@@ -1,5 +1,7 @@
 import type { Engine, Role } from './engine.ts';
+import { checkLive, needsLive } from './checker.ts';
 import { answer } from './mcp.ts';
+import { Router } from './router.ts';
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
 const LONGEST = 400;
@@ -17,7 +19,7 @@ export function limiter(perMinute: number, now = Date.now): (who: string) => boo
 }
 
 /** Takes a web Request and gives a web Response, so it runs on Node and on any host. */
-export function createApp(engine: Engine, allow = limiter(120)): (request: Request) => Promise<Response> {
+export function createApp(engine: Engine, router = new Router({ key: undefined }), allow = limiter(120), allowLive = limiter(20)): (request: Request) => Promise<Response> {
   const json = (body: unknown, status = 200, more: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...more } });
   const problem = (status: number, message: string, more: Record<string, string> = {}): Response => json({ error: message }, status, more);
   return async (request) => {
@@ -33,7 +35,7 @@ export function createApp(engine: Engine, allow = limiter(120)): (request: Reque
       if (body.length > 20_000) return problem(413, 'That message is too long.');
       let message: unknown;
       try { message = JSON.parse(body); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That is not valid JSON.' } }, 400); }
-      const reply = answer(engine, message as Parameters<typeof answer>[1]);
+      const reply = await answer(engine, router, message as Parameters<typeof answer>[2], () => allowLive(who));
       return reply ? json(reply) : new Response(null, { status: 202 });
     }
     if (request.method !== 'GET') return problem(405, 'Use GET.', { allow: 'GET' });
@@ -44,7 +46,7 @@ export function createApp(engine: Engine, allow = limiter(120)): (request: Reque
       const input = text(name);
       if (!input) return problem(400, `Add ?${name}= with ${name === 'q' ? 'a question' : 'a statement'}.`);
       if (input.length > LONGEST) return problem(400, `Keep it under ${LONGEST} characters.`);
-      if (name === 'claim') return json(engine.check(input), 200, cache);
+      if (name === 'claim') return json(needsLive(input) ? { verdict: 'pending' } : engine.check(input), 200, cache);
       const since = text('changedSince');
       if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) return problem(400, 'Write changedSince as YYYY-MM-DD.');
       const role = text('role');
@@ -52,6 +54,12 @@ export function createApp(engine: Engine, allow = limiter(120)): (request: Reque
       if (role && !['builder', 'buyer', 'security'].includes(role)) return problem(400, 'Use builder, buyer or security as the role.');
       if (freshness && !/^\d{4}-\d{2}-\d{2}$/.test(freshness)) return problem(400, 'Write freshness as YYYY-MM-DD: only pages edited since that day.');
       return json({ ...engine.find(input, since ? { changedSince: since } : {}), links: engine.links(input, { ...(role ? { role: role as Role } : {}), ...(freshness ? { freshness } : {}) }) }, 200, cache);
+    }
+    if (path === '/api/live') {
+      const input = text('claim');
+      if (!input || input.length > LONGEST) return problem(400, `Add ?claim= with a statement under ${LONGEST} characters.`);
+      if (!allowLive(who)) return problem(429, 'That is more than 20 live checks in a minute. Wait a minute and try again.', { 'retry-after': '60' });
+      return json(await checkLive(engine, router, input), 200, { 'cache-control': 'no-store' });
     }
     if (path === '/api/inspect') {
       const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));
@@ -61,7 +69,7 @@ export function createApp(engine: Engine, allow = limiter(120)): (request: Reque
       const found = engine.open(text('slice_id') || text('id'));
       return found ? json(found, 200, cache) : problem(404, 'No line has that id. Ids change when a page changes, so search again.');
     }
-    if (path === '/api/about') return json({ ...engine.stats, sources: engine.sources, recent: engine.recent() }, 200, cache);
+    if (path === '/api/about') return json({ ...engine.stats, live: router.on, sources: engine.sources, recent: engine.recent() }, 200, cache);
     return problem(404, 'Nothing lives at this address.');
   };
 }

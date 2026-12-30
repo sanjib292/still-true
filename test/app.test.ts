@@ -4,7 +4,7 @@ import { createApp, limiter } from '../src/app.ts';
 import { load } from '../src/load.ts';
 import { holes, judgeRelease, need, releases } from '../src/live.ts';
 
-const app = createApp(load(), () => true);
+const app = createApp(load(), undefined, () => true);
 const get = async (path: string): Promise<{ status: number; body: any }> => { const reply = await app(new Request(`http://x${path}`)); return { status: reply.status, body: await reply.json() }; };
 const rpc = async (message: object): Promise<any> => (await app(new Request('http://x/mcp', { method: 'POST', body: JSON.stringify(message) }))).json();
 
