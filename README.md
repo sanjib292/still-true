@@ -9,7 +9,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 ![Four sentences checked, three corrected](docs/still-true.png)
 
 **Live demo:** https://still-true-docs.vercel.app
-**Video:** being uploaded.
+**Video:** coming.
 
 ## Three numbers
 
@@ -26,26 +26,26 @@ On 30 December a reviewer typed facts about other products and got confident wro
 | Statements our docs don't speak for | Before | After |
 | --- | --- | --- |
 | Our own 80, used while fixing it or written beside it | 65 left alone | 80 |
-| First blind set of 120, written by two models | 97 | [107 on its only blind run](exam/strangers-first-run.txt), 113 after the later rules |
+| First blind set of 120, written by two models | 97 | [107 on its only blind run](exam/strangers-first-run.txt), 114 after the later rules |
 | Second blind set of 120, 10 of them repeats | not run | [120 on its only run](exam/strangers-second-run.txt) |
 
-The 7 still judged in the first blind set are true facts called true, such as the 63 character limit of a DNS label.
+The 6 still judged in the first blind set are true facts called true, such as the 63 character limit of a DNS label.
 
 **Statements that do name our products** are harder. The same reviewer then broke it there too: right figures on the wrong plan, per minute instead of per day, "does not", and true facts called wrong. We matched plans, periods, minimums and defaults, and made it look for a line that agrees before it says no. Then two models wrote 120 new statements, half of them false in those ways, and we ran them once.
 
 | 120 statements about the five products | [First and only blind run](exam/covered.json) | Today, after later rules |
 | --- | --- | --- |
-| True, and confirmed | 35 of 60 | 34 |
+| True, and confirmed | 35 of 60 | 31 |
 | True, but called wrong | 0 | 0 |
 | False, and called wrong | 6 | 6 |
-| False, and left without a verdict | 47 | 49 |
-| False, but called true | 7 | 5 |
+| False, and left without a verdict | 47 | 51 |
+| False, but called true | 7 | 3 |
 
-So a "no" was right every time, and about 1 "yes" in 6 was not. The usual cause is the right number on a line about something next to it, such as 5 GB of bandwidth for 5 GB of storage. True and false are what the writers believed. Three right answers quoted the wrong line. [Earlier sets and their misses](exam/named.json).
+So a "no" was right every time, and about 1 "yes" in 6 was not. Today that is 1 in 11. The usual cause is the right number on a line about something next to it, such as 5 GB of bandwidth for 5 GB of storage. True and false are what the writers believed. Three right answers quoted the wrong line. [Earlier sets and their misses](exam/named.json).
 
-The price is more doubt: 167 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt), 21 after the plan rules, and 20 today.
+The price is more doubt: 167 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt), 21 after the plan rules, and 19 today.
 
-**Then the live site was tried as a judge would try it.** "React 19 removed hooks" came back as still true, because a page mentions React 19. A version only says which React you mean, so a statement whose only number is a version now gets the closest line and no verdict. That cost two right answers, one in each exam above, and we kept the rule. The same round taught it everyday wording, such as "lodash 4.17.20 has no security issues".
+**Then the live site was tried as a judge would try it.** "React 19 removed hooks" came back as still true, because a page mentions React 19. A version only says which React you mean, so a statement whose only number is a version now gets the closest line and no verdict. The reviewer also moved real figures to the setting next door, such as the size of a KV value given to its key, and got 11 wrong yeses out of 36. A "yes" now needs nearly as much of the statement on the line as a "no", and 3 of those 11 are left. Both rules cost right answers, as the table shows, and we kept them. The same round taught it everyday wording, such as "lodash 4.17.20 has no security issues".
 
 ## A real example
 
@@ -100,7 +100,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-55 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+56 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held

@@ -29,6 +29,7 @@ export function need(statement: string): Need | null {
     [new RegExp(`${at}${JOIN}(?:${HOLED})`, 'i'), false],
     [new RegExp(`\\b(?:no|zero)\\s+${HOLES}\\s+(?:(?:(?:are|were|is|have\\s+been)\\s+)?(?:known|reported|found|listed|published|recorded)\\s+)?(?:in|for|with|on|against|affecting|of)\\s+${at}`, 'i'), true],
   ];
+  holes.push([new RegExp(`\\b(?:safely\\s+use|safe\\s+to\\s+(?:use|install|run))\\s+${at}`, 'i'), true]);
   for (const [pattern, safe] of holes) {
     const found = pattern.exec(text);
     if (found && !VAGUE.test(clean(found[1]!))) return { kind: 'holes', project: clean(found[1]!), version: found[2]!, safe };

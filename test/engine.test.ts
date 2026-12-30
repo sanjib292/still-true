@@ -161,6 +161,11 @@ test('pasted code and lines that name no product get a question back, not a luck
   assert.match(engine.check('Set size to 64 MB').summary, /few more words|Which product|which product/);
 });
 
+test('a yes needs the thing itself on the line, not only its figure', () => {
+  assert.equal(engine.check('The paid kettle size is 64 MB').verdict, 'still_true');
+  assert.notEqual(engine.check('The paid kettle handle size is 64 MB').verdict, 'still_true');
+});
+
 test('a version says which product is meant, and proves nothing by itself', () => {
   for (const claim of ['React 19 removed hooks', 'Next.js 16 removed the App Router', 'Docker Compose 2 replaced Docker Compose 1', 'Cloudflare removed support for HTTP/3', 'Next.js 16 requires Node.js 18']) assert.equal(onlyVersions(claim), true, claim);
   for (const claim of ['A Worker can be up to 10 MB', 'In Next.js 16 the default quality is 75', 'Next.js uses port 3000 by default', 'React retries 3 times', 'Supabase gives 500 MB', 'Workers run on 3 toasters', 'React has hooks']) assert.equal(onlyVersions(claim), false, claim);

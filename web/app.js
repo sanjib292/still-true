@@ -260,7 +260,8 @@ async function ask(text) {
   result.setAttribute('aria-busy', 'true');
   const wait = setTimeout(() => result.replaceChildren(...[70, 95, 82].map((width) => { const line = el('div', { className: 'waiting' }); line.style.width = `${width}%`; return line; })), 120);
   try {
-    const parts = sentences(text);
+    // "Is lodash 4.17.20 safe?" asks the same thing as "lodash 4.17.20 is safe."
+    const parts = sentences(text.replace(/^is\s+(\S.*?\d[\w.]*)\s+((?:still\s+)?(?:safe|secure|vulnerable|the (?:latest|newest|current))\b[^?]*)\?*\s*$/i, '$1 is $2.'));
     if (!parts.length) throw Object.assign(new Error('Write a full sentence, such as “Workers have a memory limit of 128 MB”.'), { plain: true });
     const shown = parts.length === 1 && isQuestion(parts[0])
       ? showFind(await call(`/api/find?q=${encodeURIComponent(parts[0])}`))
@@ -315,7 +316,7 @@ asking.then((about) => {
   $('lately').replaceChildren(...about.recent.map((change) => el('li', {}, el('button', { type: 'button', onclick: () => set(change.before, true) },
     el('span', { className: 'when' }, short(change.on)),
     el('span', {}, el('span', { className: 'said' }, ...compare(change.before, change.after).map((part) => (part.type === 'same' || !part.text.trim() ? part.text : el(part.type === 'gone' ? 'del' : 'ins', {}, part.text)))), el('span', { className: 'where' }, `${change.source}: ${change.page}`))))));
-  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.${about.live ? ' Releases and security holes are looked up live.' : ''}`;
+  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.${about.live ? ' Releases and security holes are looked up live through Produck.' : ''}`;
   $('covers').textContent = `${number(about.pages)} pages of public docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   $('history').textContent = `It dates a change by the day the docs were edited, not the day the product changed. It last read them on ${day(about.sources[0].readOn)}.`;
   $('credit').replaceChildren('Quotes come from public documentation under open licences: ', ...about.sources.flatMap((source, n) => [n ? ', ' : '', link(`https://github.com/${source.repo}`, source.name), ` (${source.licence})`]), '. Still True isn’t connected to any of them.');
