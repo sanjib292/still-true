@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkLive } from '../src/checker.ts';
+import { checkLive, packageOf, stillRepeating } from '../src/checker.ts';
 import { Engine } from '../src/engine.ts';
 import { Router, RouterError } from '../src/router.ts';
 
 type Handler = (endpoint: string, body: any, nth: number) => { status?: number; body?: unknown; headers?: Record<string, string>; hang?: boolean };
 /** A pretend Produck that can be slow, busy, broken or honest. */
-function pretend(handler: Handler): { router: Router; calls: string[] } {
+function pretend(handler: Handler, now: () => number = Date.now): { router: Router; calls: string[] } {
   const calls: string[] = [];
   const router = new Router({
-    key: 'pretend', timeoutMs: 40, pauseMs: 1,
+    key: 'pretend', now, timeoutMs: 40, pauseMs: 1,
     fetch: (async (url: string, init: RequestInit) => {
       const endpoint = String(url).split('/v1/')[1] as string;
       const body = JSON.parse(String(init.body));
@@ -21,38 +21,48 @@ function pretend(handler: Handler): { router: Router; calls: string[] } {
   });
   return { router, calls };
 }
+const route = (routeId: string, method: string, path: string, fields: string[] = [], auth_status = 'public') => ({ routeId, method, path, auth_status, card: { requestBody: { properties: Object.fromEntries(fields.map((name) => [name, {}])) } } });
 const ROUTES: Record<string, object[]> = {
-  forge: [
-    { routeId: 'find', method: 'GET', path: '/search/repositories' }, { routeId: 'tagged', method: 'GET', path: '/repos/{owner}/{repo}/releases/tags/{tag}' },
-    { routeId: 'releases', method: 'GET', path: '/repos/{owner}/{repo}/releases' },
-  ],
-  holes: [{ routeId: 'query', method: 'POST', path: '/v1/query' }],
+  locked: [route('locked', 'GET', '/projects/{owner}/{repo}/releases', [], 'connect_required')],
+  forge: [route('find', 'GET', '/search/repositories'), route('list', 'GET', '/repos/{owner}/{repo}/releases', [], 'connect_required'), route('latest', 'GET', '/repos/{owner}/{repo}/releases/latest')],
+  holes: [route('query', 'POST', '/v1/query', ['package', 'version'])],
+  web: [route('web', 'POST', '/search', ['query', 'max_results'], 'instant')], web2: [route('web2', 'POST', '/search', ['query', 'numResults', 'contents'], 'instant')],
 };
+/** Same shapes as the real replies seen on 30 December: the service's own status and body sit inside. */
+const inner = (body: unknown, status = 200) => ({ body: { status, headers: {}, body, body_truncated: false } });
 const good: Handler = (endpoint, body) => {
-  if (endpoint === 'search') return { body: { candidates: body.provider ? ROUTES[body.provider] : [{ provider: /vulnerab/.test(body.query) ? 'holes' : 'forge' }] } };
-  if (body.route_id === 'find') return { body: { data: { items: [{ name: 'other', full_name: 'x/other' }, { name: 'next.js', full_name: 'vercel/next.js', language: 'JavaScript', html_url: 'https://github.com/vercel/next.js' }] } } };
-  if (body.route_id === 'releases') return { body: { data: [{ tag_name: 'v16.0.0', published_at: '2025-10-21T00:00:00Z', html_url: 'r16' }, { tag_name: 'v15.5.0', published_at: '2025-08-01T00:00:00Z', html_url: 'r15' }] } };
-  return { body: { data: { vulns: [{ id: 'HOLE-1', summary: 'Bad thing', published: '2025-12-01T00:00:00Z', affected: [{ ranges: [{ events: [{ fixed: '15.5.7' }] }] }] }] } } };
+  if (endpoint === 'search' && body.provider) return { body: { mode: 'routes', candidates: ROUTES[body.provider] } };
+  if (endpoint === 'search') return { body: { mode: 'providers', providers: (/vulnerab/.test(body.query) ? ['holes'] : /web/.test(body.query) ? ['web', 'web2'] : ['locked', 'forge']).map((id) => ({ id, name: id })) } };
+  if (body.route_id === 'find') return inner({ items: [{ name: 'other', full_name: 'x/other' }, { name: 'next.js', full_name: 'vercel/next.js', language: 'JavaScript', html_url: 'https://github.com/vercel/next.js' }] });
+  if (body.route_id === 'latest') return inner({ tag_name: 'v16.0.0', published_at: '2025-10-21T00:00:00Z', html_url: 'r16', body: 'Release notes', data: 'never opened' });
+  if (body.route_id === 'query') return inner({ vulns: [{ id: 'HOLE-1', summary: 'Bad thing', published: '2025-12-01T00:00:00Z', affected: [{ ranges: [{ events: [{ fixed: '15.5.7' }] }] }] }] });
+  return inner({ results: [
+    { url: 'https://old.example/a', title: 'Old', content: 'Workers on the paid plan can be up to 10 MB in size.' },
+    { url: 'https://new.example/b', title: 'New', content: 'It was 10 MB for a Worker on the paid plan. Now a Worker can be 64 MB.' },
+    { url: 'javascript:alert(1)', title: 'Bad', content: 'Worker paid plan 10 MB' },
+  ] });
 };
 const engine = new Engine([]);
 
 test('one statement is settled by several services, each picked by searching for the job', async () => {
   const { router, calls } = pretend(good);
   const live = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0');
-  assert.equal(live.verdict, 'was_true');
-  assert.match(live.summary, /2025-10-21.*16\.0\.0/);
-  assert.equal(live.instead, '16.0.0');
+  assert.equal(live.verdict, 'says_otherwise');
+  assert.match(live.summary, /latest release is 16\.0\.0.*15\.5\.0 also has 1 known security hole/);
+  assert.deepEqual(live.swap, { from: '15.5.0', to: '16.0.0' });
   assert.deepEqual(live.steps.map((step) => [step.service, step.ok]), [['forge', true], ['forge', true], ['holes', true]]);
-  assert.ok(calls.includes('search *') && !calls.some((call) => call.includes('tagged')));
+  assert.deepEqual(live.steps[1]?.passed, ['locked needs an account']);
+  assert.ok(!calls.includes('call list') && !calls.includes('call locked'));
 });
 test('a version with holes is not called safe', async () => {
   const live = await checkLive(engine, pretend(good).router, 'next 15.5.0 has no known vulnerabilities');
-  assert.equal(live.verdict, 'was_true');
-  assert.match(live.summary, /Not since 2025-12-01/);
+  assert.equal(live.verdict, 'says_otherwise');
+  assert.match(live.summary, /1 known security hole\. 15\.5\.7 fixes it/);
+  assert.deepEqual(live.swap, { from: 'no known vulnerabilities', to: '1 known security hole' });
 });
 test('a dead service is reported as not checked, never as a no or as safe', async () => {
-  for (const status of [500, 401]) {
-    const { router } = pretend((endpoint, body, nth) => (body.route_id === 'query' ? { status } : good(endpoint, body, nth)));
+  for (const broken of [{ status: 500 }, { status: 401 }, inner({}, 502), inner({ message: 'no' }, 400)]) {
+    const { router } = pretend((endpoint, body, nth) => (body.route_id === 'query' ? broken : good(endpoint, body, nth)));
     const live = await checkLive(engine, router, 'next 15.5.0 has no known vulnerabilities');
     assert.equal(live.verdict, 'unchecked');
     assert.match(live.summary, /Don’t read that as safe/);
@@ -61,28 +71,28 @@ test('a dead service is reported as not checked, never as a no or as safe', asyn
 });
 test('a busy service is tried once more, and the second try is recorded', async () => {
   let first = true;
-  const { router } = pretend((endpoint, body, nth) => { if (body.route_id === 'releases' && first) { first = false; return { status: 429, headers: { 'retry-after': '0' } }; } return good(endpoint, body, nth); });
+  const { router } = pretend((endpoint, body, nth) => { if (body.route_id === 'latest' && first) { first = false; return { status: 429, headers: { 'retry-after': '0' } }; } return good(endpoint, body, nth); });
   const live = await checkLive(engine, router, 'The latest version of Next.js is 16.0.0');
   assert.equal(live.verdict, 'still_true');
-  assert.equal(live.steps.find((step) => step.job === 'List its releases')?.tries, 2);
+  assert.equal(live.steps.find((step) => step.job === 'Look up its latest release')?.tries, 2);
 });
 test('a service that hangs is given up on after two tries', async () => {
-  const { router, calls } = pretend((endpoint, body, nth) => (body.route_id === 'releases' ? { hang: true } : good(endpoint, body, nth)));
+  const { router, calls } = pretend((endpoint, body, nth) => (body.route_id === 'latest' ? { hang: true } : good(endpoint, body, nth)));
   const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
   assert.equal(live.verdict, 'unchecked');
   assert.match(live.steps.find((step) => !step.ok)?.note ?? '', /too long/);
-  assert.equal(calls.filter((call) => call === 'call releases').length, 2);
+  assert.equal(calls.filter((call) => call === 'call latest').length, 2);
 });
 test('a refusal is not repeated, and the next route is used instead', async () => {
   const { router, calls } = pretend((endpoint, body, nth) => {
-    if (endpoint === 'search' && body.provider === 'forge') return { body: { candidates: [{ routeId: 'old', method: 'GET', path: '/old/{owner}/{repo}/releases' }, ...ROUTES['forge']!] } };
-    if (body.route_id === 'old') return { status: 404 };
+    if (endpoint === 'search' && body.provider === 'forge') return { body: { candidates: [route('old', 'GET', '/old/{owner}/{repo}/releases'), ...ROUTES['forge']!] } };
+    if (body.route_id === 'old') return inner({ message: 'Not Found' }, 404);
     return good(endpoint, body, nth);
   });
   const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
   assert.equal(live.verdict, 'still_true');
   assert.equal(calls.filter((call) => call === 'call old').length, 1);
-  assert.match(live.steps.find((step) => step.job === 'List its releases')?.picked ?? '', /choice 2/);
+  assert.match(live.steps.find((step) => step.job === 'Look up its latest release')?.passed.join() ?? '', /forge: it refused the request \(404\)/);
 });
 test('the same question again costs nothing', async () => {
   const { router, calls } = pretend(good);
@@ -96,4 +106,49 @@ test('without a key, or once the day is spent, nothing is sent', async () => {
   assert.equal(off.verdict, 'unchecked');
   const spent = new Router({ key: 'x', perDay: 0, fetch: (() => { throw new Error('sent'); }) as unknown as typeof fetch });
   await assert.rejects(spent.run('job', {}, () => ({}), (body) => body), (error: unknown) => error instanceof RouterError && error.trouble === 'spent');
+});
+test('pages that still give the old figure are named, and pages that also give the new one are not', async () => {
+  const seen = stillRepeating([
+    { url: 'https://old.example/a', site: 'old.example', title: '', text: 'Hello there. Workers on the paid plan can be up to 10 MB in size.' },
+    { url: 'https://new.example/b', site: 'new.example', title: '', text: 'It was 10 MB for a Worker on the paid plan. Now a Worker can be 64 MB.' },
+    { url: 'https://off.example/c', site: 'off.example', title: '', text: 'Upload images of up to 10 MB each.' },
+  ], 'A Worker on the paid plan can be up to 10 MB', 'Worker size: 64 MB');
+  assert.deepEqual(seen.map((entry) => entry.site), ['old.example']);
+});
+test('a statement the docs do not cover gets pages to read, from the next service if the first fails', async () => {
+  const { router, calls } = pretend((endpoint, body, nth) => (body.route_id === 'web' ? inner({}, 400) : good(endpoint, body, nth)));
+  const live = await checkLive(engine, router, 'A Worker on the paid plan can be 10 MB');
+  assert.equal(live.verdict, null);
+  assert.deepEqual(live.reading.map((page) => page.site), ['old.example', 'new.example']);
+  assert.ok(calls.includes('call web2'));
+});
+test('a project nobody has heard of is not found, which is not the same as a dead service', async () => {
+  const live = await checkLive(engine, pretend(good).router, 'The latest version of Zzyzxlib is 4');
+  assert.equal(live.verdict, 'not_found');
+  assert.ok(live.steps.every((step) => step.ok));
+});
+test('a package is looked up under the name it is published by', () => {
+  const repo = (owner: string, name: string, language: string) => ({ owner, repo: name, language, url: '' });
+  assert.equal(packageOf('Docker Compose', '5.8.1', repo('docker', 'compose', 'Go')).name, 'github.com/docker/compose/v5');
+  assert.equal(packageOf('Tailwind CSS', '4.1.0', repo('tailwindlabs', 'tailwindcss', 'TypeScript')).name, 'tailwindcss');
+  assert.equal(packageOf('Next.js', '15.0.0', repo('vercel', 'next.js', 'JavaScript')).name, 'next');
+  assert.equal(packageOf('Django', '5.0.1', repo('django', 'django', 'Python')).ecosystem, 'PyPI');
+});
+test('an empty answer for a package nobody can confirm is not called safe', async () => {
+  const { router } = pretend((endpoint, body, nth) => (body.route_id === 'query' ? inner({}) : good(endpoint, body, nth)));
+  const live = await checkLive(engine, router, 'nxet 15.5.0 has no known vulnerabilities');
+  assert.equal(live.verdict, 'unchecked');
+  assert.match(live.summary, /exact package name/);
+});
+test('when a service gets busy its last good answer is used, and marked as old', async () => {
+  let clock = 0;
+  let busy = false;
+  const { router } = pretend((endpoint, body, nth) => (busy && endpoint === 'call' ? inner({ message: 'rate limit' }, 403) : good(endpoint, body, nth)), () => clock);
+  await checkLive(engine, router, 'The latest version of Next.js is 16');
+  busy = true;
+  clock = 30 * 60_000;
+  const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
+  assert.equal(live.verdict, 'still_true');
+  const last = live.steps.find((step) => step.job === 'Look up its latest release');
+  assert.deepEqual([last?.old, last?.at, last?.tries], [true, new Date(0).toISOString(), 2]);
 });

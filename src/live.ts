@@ -8,7 +8,7 @@ export type Need =
   | { kind: 'holes'; project: string; version: string; safe: boolean };
 
 const VERSION = String.raw`v?(\d+(?:\.\d+){0,3})`;
-const NAME = String.raw`(@?[A-Za-z][\w.\-/@]*(?:\s(?:js|native|compose|cli))?)`;
+const NAME = String.raw`(@?[A-Za-z][\w.\-/@]*(?:\s(?:js|native|compose|cli|css|query|router))?)`;
 const clean = (name: string): string => name.replace(/[.,]$/, '').replace(/^(?:the)\s+/i, '');
 
 export function need(statement: string): Need | null {
@@ -73,8 +73,8 @@ export function judgeRelease(list: Release[], said: string): ReleaseVerdict {
 
 export interface Hole { id: string; summary: string; on: string; severity: string; fixed: string | null; url: string }
 
-/** Reads OSV's answer for one package version. */
-export function holes(body: unknown): Hole[] {
+/** Reads OSV's answer for one package version. The fix named is the nearest release above it. */
+export function holes(body: unknown, version = '0'): Hole[] {
   const list = (body as { vulns?: Record<string, unknown>[] } | null)?.vulns;
   if (!Array.isArray(list)) return [];
   return list.map((entry) => {
@@ -84,7 +84,7 @@ export function holes(body: unknown): Hole[] {
     return {
       id, summary: String(entry['summary'] ?? '').slice(0, 200), on: String(entry['published'] ?? '').slice(0, 10),
       severity: String((entry['database_specific'] as { severity?: string } | undefined)?.severity ?? '').toLowerCase(),
-      fixed: fixed.sort(newer).at(-1) ?? null, url: `https://osv.dev/vulnerability/${id}`,
+      fixed: fixed.filter((value) => newer(value, version) > 0).sort(newer)[0] ?? null, url: `https://osv.dev/vulnerability/${id}`,
     };
   }).filter((hole) => hole.id).sort((a, b) => a.on.localeCompare(b.on));
 }

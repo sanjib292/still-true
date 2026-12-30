@@ -2,15 +2,28 @@
  * Talks to Produck's API router. Nothing here names a provider: a goal in plain words is
  * searched, the best route is picked by what it needs and what we know, and then it is called.
  */
-export type Trouble = 'timeout' | 'refused' | 'busy' | 'down' | 'no_route' | 'spent' | 'off';
+export type Trouble = 'timeout' | 'refused' | 'busy' | 'down' | 'no_route' | 'nothing' | 'spent' | 'off';
 export class RouterError extends Error {
   readonly trouble: Trouble;
   readonly tries: number;
-  constructor(trouble: Trouble, message: string, tries = 1) { super(message); this.trouble = trouble; this.tries = tries; }
+  /** The service that answered with nothing, when one did. */
+  readonly reply: Reply | null;
+  constructor(trouble: Trouble, message: string, tries = 1, reply: Reply | null = null) { super(message); this.trouble = trouble; this.tries = tries; this.reply = reply; }
 }
 
-export interface Route { routeId: string; method: string; path: string; provider: string; summary: string }
-export interface Reply { body: unknown; route: Route; ms: number; tries: number; at: string; picked: string }
+export interface Route {
+  routeId: string; method: string; path: string; provider: string; name: string;
+  /** What the body may hold, read from the route's own card, so a request can be shaped to fit. */
+  fields: string[];
+}
+interface Found { routes: Route[]; passed: string[] }
+export interface Reply {
+  route: Route; ms: number; tries: number;
+  /** When the service gave this answer. Earlier than now if it is busy and its last answer is used. */
+  at: string; old: boolean;
+  /** Services that matched the job but were not used, and why. */
+  passed: string[];
+}
 export interface RouterOptions {
   key: string | undefined;
   base?: string;
@@ -22,6 +35,7 @@ export interface RouterOptions {
   now?: () => number;
 }
 type Json = Record<string, unknown>;
+interface Answer { body: unknown; tries: number; at: number; old: boolean }
 
 const MINUTES = 60_000;
 
@@ -33,7 +47,8 @@ export class Router {
   private readonly pauseMs: number;
   private readonly perDay: number;
   private readonly now: () => number;
-  private readonly saved = new Map<string, { until: number; value: Promise<{ body: unknown; tries: number }> }>();
+  private readonly saved = new Map<string, { until: number; value: Promise<Answer> }>();
+  private readonly lastGood = new Map<string, Answer>();
   private spent = { day: '', count: 0 };
 
   constructor(options: RouterOptions) {
@@ -42,14 +57,14 @@ export class Router {
     this.fetcher = options.fetch ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 8000;
     this.pauseMs = options.pauseMs ?? 400;
-    this.perDay = options.perDay ?? 400;
+    this.perDay = options.perDay ?? 300;
     this.now = options.now ?? Date.now;
   }
 
   get on(): boolean { return this.key !== undefined; }
 
   /** One request, tried twice when the fault is likely to pass. A refusal is never tried again. */
-  private async send(endpoint: string, body: Json): Promise<{ body: unknown; tries: number }> {
+  private async send(endpoint: string, body: Json): Promise<Answer> {
     if (!this.key) throw new RouterError('off', 'Live checks are switched off on this server.');
     for (let tries = 1; ; tries++) {
       const day = new Date(this.now()).toISOString().slice(0, 10);
@@ -62,13 +77,15 @@ export class Router {
           method: 'POST', signal: AbortSignal.timeout(this.timeoutMs),
           headers: { 'content-type': 'application/json', authorization: `Bearer ${this.key}` }, body: JSON.stringify(body),
         });
-        if (reply.ok) return { body: await reply.json(), tries };
-        await reply.body?.cancel();
-        if (reply.status === 429) {
-          trouble = new RouterError('busy', 'The service is busy.', tries);
+        // Produck answers 200 even when the service behind it did not: its own status is inside.
+        const answer = reply.ok ? ((await reply.json()) as Json) : {};
+        const status = reply.ok && endpoint === 'call' ? Number(answer['status'] ?? 200) : reply.status;
+        if (status < 400) return { body: endpoint === 'call' ? answer['body'] : answer, tries, at: this.now(), old: false };
+        if (status === 429 || (status === 403 && reply.ok)) {
+          trouble = new RouterError('busy', 'The service is busy. Try again in a minute.', tries);
           wait = Math.min(Number(reply.headers.get('retry-after') ?? 0) * 1000 || wait, 2500);
-        } else if (reply.status >= 500) trouble = new RouterError('down', 'The service had a fault.', tries);
-        else throw new RouterError('refused', `The service refused the request (${reply.status}).`, tries);
+        } else if (status >= 500) trouble = new RouterError('down', 'The service had a fault.', tries);
+        else throw new RouterError('refused', `The service refused the request (${status}).`, tries);
       } catch (error) {
         if (error instanceof RouterError) throw error;
         trouble = (error as Error).name === 'TimeoutError' ? new RouterError('timeout', 'The service took too long.', tries) : new RouterError('down', 'The service could not be reached.', tries);
@@ -78,61 +95,77 @@ export class Router {
     }
   }
 
-  /** The same question within ten minutes costs nothing. A failure is never kept. */
-  private ask(endpoint: string, body: Json, minutes: number): Promise<{ body: unknown; tries: number }> {
+  /**
+   * The same question again within a few minutes costs nothing. A failure is never kept. If a
+   * service that answered in the last day is busy or down, its last answer is used, marked as old.
+   */
+  private ask(endpoint: string, body: Json, minutes: number): Promise<Answer> {
     const name = `${endpoint} ${JSON.stringify(body)}`;
     const known = this.saved.get(name);
     if (known && known.until > this.now()) return known.value;
-    if (this.saved.size > 500) this.saved.clear();
-    const value = this.send(endpoint, body);
+    if (this.saved.size > 500) { this.saved.clear(); this.lastGood.clear(); }
+    const value = this.send(endpoint, body).then((answer) => { this.lastGood.set(name, answer); return answer; }, (error: unknown) => {
+      const last = this.lastGood.get(name);
+      this.saved.delete(name);
+      if (last && this.now() - last.at < 24 * 60 * MINUTES && error instanceof RouterError && error.trouble !== 'refused') return { ...last, old: true, tries: error.tries };
+      throw error;
+    });
     this.saved.set(name, { until: this.now() + minutes * MINUTES, value });
-    value.catch(() => this.saved.delete(name));
+    value.catch(() => {});
     return value;
   }
 
   private async search(query: string, provider?: string): Promise<Json[]> {
-    const { body } = await this.ask('search', provider ? { query, provider } : { query }, 60);
-    const found = (body as Json | null)?.['candidates'];
+    const { body } = await this.ask('search', provider ? { query, provider } : { query }, 360);
+    const found = (body as Json | null)?.[provider ? 'candidates' : 'providers'];
     return Array.isArray(found) ? (found as Json[]) : [];
   }
 
-  /** Works out who can do a job: first the provider, then a route that needs only what we have. */
-  async discover(goal: string, have: string[], fits: (route: Route) => boolean = () => true): Promise<Route[]> {
-    const providers = [...new Set((await this.search(goal)).map((entry) => String(entry['provider'] ?? entry['slug'] ?? entry['id'] ?? '')).filter(Boolean))].slice(0, 3);
-    const lists = await Promise.all(providers.map(async (provider) => (await this.search(goal, provider)).map((entry): Route => ({
-      routeId: String(entry['routeId'] ?? entry['route_id'] ?? ''), method: String(entry['method'] ?? 'GET').toUpperCase(), path: String(entry['path'] ?? ''),
-      provider, summary: String(entry['summary'] ?? entry['description'] ?? ''),
-    }))));
-    return lists.flat().filter((route) => route.routeId && [...route.path.matchAll(/\{(\w+)\}/g)].every((match) => have.includes(match[1] as string)) && fits(route));
+  /**
+   * Works out who can do a job. Services are ranked by the search. A route is kept when it can be
+   * called right now without anyone's account, and needs nothing in its path that we do not know.
+   */
+  async discover(goal: string, have: string[], fits: (route: Route) => boolean = () => true): Promise<Found> {
+    const services = (await this.search(goal)).map((entry) => ({ id: String(entry['id'] ?? ''), name: String(entry['name'] ?? entry['id'] ?? '').replace(/ REST$/, '') })).filter((entry) => entry.id).slice(0, 4);
+    const passed: string[] = [];
+    const lists = await Promise.all(services.map(async ({ id, name }) => {
+      const all = (await this.search(goal, id)).map((entry) => ({
+        ready: /^(public|instant)$/.test(String(entry['auth_status'])),
+        route: {
+          routeId: String(entry['routeId'] ?? ''), method: String(entry['method'] ?? 'GET').toUpperCase(), path: String(entry['path'] ?? ''), provider: id, name,
+          fields: Object.keys(((entry['card'] as Json | undefined)?.['requestBody'] as Json | undefined)?.['properties'] ?? {}),
+        } satisfies Route,
+      })).filter(({ route }) => route.routeId && [...route.path.matchAll(/\{(\w+)\}/g)].every((match) => have.includes(match[1] as string)));
+      const usable = all.filter(({ ready, route }) => ready && fits(route)).map(({ route }) => route);
+      if (!usable.length && all.length && all.every(({ ready }) => !ready)) passed.push(`${name} needs an account`);
+      return usable;
+    }));
+    return { routes: lists.flat(), passed };
   }
 
   /** Finds a service for the job, calls it, and moves to the next one if it fails. */
-  async run<T>(goal: string, facts: Record<string, string>, send: (route: Route) => Json, read: (body: unknown) => T | null, fits?: (route: Route) => boolean): Promise<{ value: T; reply: Reply }> {
+  async run<T>(goal: string, facts: Record<string, string>, send: (route: Route) => Json, read: (body: unknown) => T | null, fits?: (route: Route) => boolean, minutes = 10): Promise<{ value: T; reply: Reply }> {
     const started = this.now();
-    const routes = (await this.discover(goal, Object.keys(facts), fits)).slice(0, 3);
+    const found = await this.discover(goal, Object.keys(facts), fits);
+    const routes = found.routes.slice(0, 3);
+    const passed = [...found.passed];
     if (!routes.length) throw new RouterError('no_route', 'No service offers this.');
     let last: RouterError | null = null;
-    for (const [place, route] of routes.entries()) {
+    for (const route of routes) {
       try {
         const path = Object.fromEntries([...route.path.matchAll(/\{(\w+)\}/g)].map((match) => [match[1] as string, facts[match[1] as string] as string]));
-        const { body, tries } = await this.ask('call', { route_id: route.routeId, ...(Object.keys(path).length ? { path_params: path } : {}), ...send(route) }, 10);
-        const value = read(unwrap(body));
-        if (value === null) { last = new RouterError('no_route', 'The service answered with something else.', tries); continue; }
-        return { value, reply: { body: null, route, ms: this.now() - started, tries, at: new Date(this.now()).toISOString(), picked: place ? `choice ${place + 1} of ${routes.length}, after ${place === 1 ? 'one' : 'two'} failed` : `first of ${routes.length}` } };
+        const { body, tries, at, old } = await this.ask('call', { route_id: route.routeId, ...(Object.keys(path).length ? { path_params: path } : {}), ...send(route) }, minutes);
+        const value = read(body);
+        const reply: Reply = { route, ms: this.now() - started, tries, at: new Date(at).toISOString(), old, passed };
+        if (value === null) { last = new RouterError('nothing', 'The service had nothing for this.', tries, reply); passed.push(`${route.name} had nothing for this`); continue; }
+        return { value, reply };
       } catch (error) {
         if (!(error instanceof RouterError)) throw error;
         last = error;
+        passed.push(`${route.name}: ${error.message.replace(/\.$/, '').replace(/^The service/, 'it')}`);
         if (error.trouble === 'spent' || error.trouble === 'off') break;
       }
     }
     throw last ?? new RouterError('no_route', 'No service offers this.');
   }
-}
-
-/** The router wraps what the provider said. */
-export function unwrap(body: unknown): unknown {
-  const box = body as Json | null;
-  if (!box || typeof box !== 'object' || Array.isArray(box)) return body;
-  for (const name of ['data', 'body', 'result', 'response']) if (name in box) return unwrap(box[name]);
-  return body;
 }
