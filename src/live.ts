@@ -18,6 +18,7 @@ export function need(statement: string): Need | null {
   const patterns: [RegExp, number, number][] = [
     [new RegExp(`(?:latest|newest|current)\\s+(?:stable\\s+)?(?:version|release)\\s+of\\s+${NAME}\\s+is\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
     [new RegExp(`(?:latest|newest|current)\\s+${NAME}\\s+(?:version|release)\\s+is\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
+    [new RegExp(`(?:latest|newest)\\s+${NAME}\\s+is\\s+(?:now\\s+)?(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
     [new RegExp(`${NAME}(?:\\s+version)?\\s+${VERSION}\\s+is\\s+(?:still\\s+)?the\\s+(?:latest|newest|current)`, 'i'), 1, 2],
     [new RegExp(`${NAME}\\s+is\\s+(?:now\\s+)?(?:at|on)\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
   ];

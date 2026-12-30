@@ -139,7 +139,7 @@ function markUp(item) {
 const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
 /** Which live services were asked, what each said, and which ones failed. */
 function asked(item) {
-  if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Finding a service that can answer this' : 'Looking for what the web says today'));
+  if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Asking Produck which service can answer this' : 'Asking Produck for a service that can search the web today'));
   if (item.state === 'failed') return el('div', { className: 'live' }, el('p', { className: 'help' }, item.problem), again(item));
   if (!item.live?.steps.length) return null;
   const { steps, repeating, reading } = item.live;
@@ -147,13 +147,15 @@ function asked(item) {
   return el('div', { className: 'live' },
     repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
     reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
-    el('p', { className: 'heading' }, 'Asked live'),
+    el('p', { className: 'heading' }, steps.some((step) => step.ok && step.service !== 'npm') ? 'Found and called live through Produck' : 'Asked live'),
     el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok || step.covered ? '' : 'broken' },
       el('span', { className: 'who' }, step.service || 'No answer'),
       step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
-        el('span', { className: 'how' }, step.ok ? (step.old ? `The service is busy, so this is its answer from ${clock(step.at)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly.' : 'Found through Produck.'}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
+        el('span', { className: 'how' }, step.ok ? (step.old ? `The service is busy, so this is its answer from ${clock(step.at)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly, not through Produck.' : how(step)}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
     steps.some((step) => !step.ok && !step.covered) ? again(item) : null);
 }
+/** How this service was picked: what Produck offered, what we skipped, and the call we made. */
+const how = (step) => `Produck’s search offered it${step.passed?.length ? `. Skipped: ${step.passed.map((reason) => reason.replace(' needs an account', ' (needs an account)')).join(', ')}` : ''}. Called ${step.route}.`;
 const again = (item) => el('button', { type: 'button', className: 'again', onclick: () => item.ask() }, 'Ask again');
 
 function facts({ live }) {
