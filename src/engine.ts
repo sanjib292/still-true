@@ -3,7 +3,7 @@ import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
 import { stem, bare, counted, namesYear, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
 import { scope } from './scope.ts';
-import { advice, agrees, aside, defaultOf, denies, digits, figuresFor, gaveAny, lesson, sameKind, unlimited, onlyVersions } from './sense.ts';
+import { advice, agrees, aside, defaultOf, denies, digits, figuresFor, gaveAny, lesson, sameKind, unlimited, onlyVersions, unversioned } from './sense.ts';
 
 export interface Proof {
   /** The line in the public source file, pinned to the commit we read. Anyone can open it. */
@@ -249,11 +249,13 @@ export class Engine {
     const defaults = (entry: { doc: Doc; matched: Set<string> }): boolean => !byDefault || (entry.matched.has('default') && !lesson(entry.doc.page.url));
     // "Up to 3 custom providers" says nothing about how many projects you get.
     const countsIt = (doc: Doc): boolean => !things.length || doc.line?.kind === 'row' || counted(digits(text(doc))).some((thing) => things.includes(thing));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !stranger(text(entry.doc)) && !namesYear(claim) && defaults(entry) && !aside(entry.doc.page.url) && !advice(text(entry.doc)) && countsIt(entry.doc) && (unlimited(claim, text(entry.doc)) || sameKind(figuresFor(claim, text(entry.doc)), facts)));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !stranger(text(entry.doc)) && !namesYear(claim) && defaults(entry) && !aside(entry.doc.page.url) && !advice(text(entry.doc)) && countsIt(entry.doc) && (unlimited(claim, text(entry.doc)) || sameKind(figuresFor(claim, unversioned(text(entry.doc))), facts)));
     // A yes needs as much of the statement on the line as a no does. "KV metadata: 25 MiB" is not proved by the row for KV values.
     const stands = now.find((entry) => near(entry) && most(entry, unplanned) && defaults(entry) && holds(text(entry.doc)));
     // A line that was edited proves a change. A line that was only deleted proves much less.
     const olds = candidates.filter((entry) => near(entry) && entry.doc.past && holds(entry.doc.past.text));
+    // "4 days, configurable to 14" became "configurable up to 14 days". That is the range without the default, so the 4 may still stand.
+    const range = (line: string): boolean => /\bconfigurable (up )?to\b/i.test(line) && !/\bdefault/i.test(line) && !/\d[^|]*\bconfigurable/i.test(line);
     // "Costs: $25" that became nothing was only taken out. The new line must say something the old one didn't.
     const gave = (after: string, before: string): boolean => { const had = new Set(words(before, true)); return words(after, true).some((word) => !had.has(word)) || values(after).some((value) => kinds.has(kindOf(value))); };
     const edited = olds.find((entry) => entry.doc.owner && !holds(entry.doc.owner.text) && gave(entry.doc.owner.text, entry.doc.past!.text));
@@ -266,6 +268,7 @@ export class Engine {
       const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
       // Taking a line away is not saying the opposite.
       if (!owner) return result('not_found', `The docs gave this figure until ${past.until}. That line was removed and nothing replaced it, so it may still be true.`, null, [], was);
+      if (range(owner.text) && !range(past.text)) return result('not_found', `The docs gave this figure until ${past.until}. Now they only say how far it can be set, so it may still be the default.`, null, [], was);
       pageSize = Math.ceil(page.chars / 4);
       const answer = this.hit(old.doc, owner);
       const sibling = stands?.doc.page === page && stands.doc.line?.kind === 'row' && owner.kind === 'row';

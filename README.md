@@ -16,7 +16,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 | | |
 | --- | --- |
 | **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but reads about 5 times more, and an agent only searches when it has a doubt. Opus never said it was unsure. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
-| **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 171 and gave no verdict on 24. Looking for the figure on the right page, the obvious way to check, passes 28. |
+| **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 170 and gave no verdict on 25. Looking for the figure on the right page, the obvious way to check, passes 28. |
 | **120 of 120** | trick statements about other products left without a verdict. Two other models wrote them after the code was fixed, and they were run once. |
 
 ## What a reviewer broke, and what we changed
@@ -100,7 +100,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-56 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+57 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held

@@ -101,7 +101,7 @@ const RULING = {
   mixed: (data) => `Careful. The docs changed on ${day(data.was.until)}, but they still give your figure in one place.`,
   says_otherwise: () => 'No. The page gives a different figure.',
   no_figure: (data) => (/which version/.test(data.summary ?? '') ? 'We compare figures, and the number here only names a version. Read the closest line yourself.' : 'There’s no figure to compare here, so read the closest line yourself.'),
-  not_found: (data) => (data.was ? `The docs took this line out on ${day(data.was.until)} and put nothing in its place, so it may still be true.` : data.missing?.length && /don’t speak for/.test(data.summary) ? data.summary : 'We can’t find this on any page we read, so don’t count on it.'),
+  not_found: (data) => (/how far it can be set/.test(data.summary ?? '') ? `The docs gave this figure until ${day(data.was.until)}. Now they only say how far it can be set, so it may still be the default.` : data.was ? `The docs took this line out on ${day(data.was.until)} and put nothing in its place, so it may still be true.` : data.missing?.length && /don’t speak for/.test(data.summary) ? data.summary : 'We can’t find this on any page we read, so don’t count on it.'),
   pending: () => 'No docs page settles this, so live services are being asked.',
   offline: () => 'The live check didn’t go through, so this isn’t checked.',
 };

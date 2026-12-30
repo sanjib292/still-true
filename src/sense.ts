@@ -100,4 +100,5 @@ const NAMED = new RegExp(`(?<![\\w.])(?:(?:${PRODUCT})(?:\\s+(?:versions?|v))?[\
  * "React 19 removed hooks": the 19 says which React is meant. It is not a figure to compare,
  * so finding "React 19" on a page proves nothing about the hooks.
  */
-export const onlyVersions = (claim: string): boolean => values(claim).length > 0 && values(claim.replace(NAMED, ' ')).length === 0;
+export const unversioned = (text: string): string => text.replace(NAMED, ' ');
+export const onlyVersions = (claim: string): boolean => values(claim).length > 0 && values(unversioned(claim)).length === 0;
