@@ -28,6 +28,7 @@ const SYNONYM: Record<string, string> = {
   function: 'function', func: 'function', removed: 'remove', deprecated: 'deprecate',
   requirement: 'require', minimum: 'require', min: 'require', need: 'require', needed: 'require',
   replaced: 'rename', replace: 'rename', renamed: 'rename', successor: 'rename',
+  retention: 'retain', keep: 'retain', kept: 'retain', stored: 'store',
   expiry: 'expire', expiration: 'expire', cached: 'cache', caching: 'cache', caches: 'cache',
 };
 
@@ -47,21 +48,29 @@ export function stem(word: string): string {
 
 const root = (word: string): string => stem(SYNONYM[word] ?? SYNONYM[word.replace(/s$/, '')] ?? word);
 
+interface Split { whole: string | null; parts: { root: string; stop: boolean }[] }
+const splits = new Map<string, Split>();
+
+function split(chunk: string): Split {
+  const known = splits.get(chunk);
+  if (known) return known;
+  const parts = chunk
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[\s._\-/]+/)
+    .map((part) => part.toLowerCase())
+    .filter(Boolean);
+  const made: Split = { whole: parts.length > 1 ? chunk.toLowerCase() : null, parts: parts.map((part) => ({ root: root(part), stop: STOP.has(part) })) };
+  if (splits.size < 200_000) splits.set(chunk, made);
+  return made;
+}
+
 /** `useEffect` is searchable as itself and as "use effect". */
 export function words(text: string, keepStop = false): string[] {
   const out: string[] = [];
-  const raw = text
-    .replace(/(\d),(?=\d{3}\b)/g, '$1')
-    .match(/[A-Za-z0-9_$]+(?:[._\-/][A-Za-z0-9_$]+)*/g) ?? [];
-  for (const chunk of raw) {
-    const whole = chunk.toLowerCase();
-    const parts = chunk
-      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-      .split(/[\s._\-/]+/)
-      .map((part) => part.toLowerCase())
-      .filter(Boolean);
-    if (parts.length > 1) out.push(whole);
-    for (const part of parts) if (keepStop || !STOP.has(part)) out.push(root(part));
+  for (const chunk of text.replace(/(\d),(?=\d{3}\b)/g, '$1').match(/[A-Za-z0-9_$]+(?:[._\-/][A-Za-z0-9_$]+)*/g) ?? []) {
+    const { whole, parts } = split(chunk);
+    if (whole) out.push(whole);
+    for (const part of parts) if (keepStop || !part.stop) out.push(part.root);
   }
   return out;
 }

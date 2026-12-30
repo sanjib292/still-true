@@ -19,11 +19,12 @@ export function sayFound(result: Found | NotFound): string {
 }
 
 export function sayChecked(result: Checked): string {
-  const title = { still_true: 'STILL TRUE', was_true: 'WAS TRUE, NOT NOW', says_otherwise: 'THE PAGE SAYS OTHERWISE', no_figure: 'NO VERDICT', not_found: 'NOT FOUND' }[result.verdict];
+  const title = { still_true: 'STILL TRUE', was_true: 'WAS TRUE, NOT NOW', mixed: 'THE DOCS DISAGREE', says_otherwise: 'THE PAGE SAYS OTHERWISE', no_figure: 'NO VERDICT', not_found: 'NOT FOUND' }[result.verdict];
   return [
     `${title}. ${result.summary}`,
     result.was ? `Then: ${quote(result.was.line)}` : '',
     result.answer ? `Now: ${quote(result.answer.line)}\n${source(result.answer)}` : '',
+    result.stillSays ? `But this still says: ${quote(result.stillSays.line)}\n${source(result.stillSays)}` : '',
     result.was && !result.answer ? `Page: ${result.was.url}` : '',
     result.verdict === 'not_found' ? 'Do not repeat the statement as a fact.' : '',
   ].filter(Boolean).join('\n');

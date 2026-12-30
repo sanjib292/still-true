@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { SOURCES } from './sources.ts';
 import { blobs, edits, git, type Edit } from './git.ts';
@@ -44,13 +45,15 @@ for (const source of SOURCES.filter((entry) => !only.length || only.includes(ent
     pages.push({
       url, path, title: dated.title || url.split('/').filter(Boolean).at(-1) || url, description: dated.description,
       updated: last.first ? null : last.date, chars: last.source.length,
-      lines: dated.lines, gone: dated.gone.filter((past) => past.text.length < 600),
+      // Long listings are kept out: nobody asks for one, and they would double the download.
+      lines: dated.lines.filter((line) => line.kind !== 'code' || line.text.length <= 400).map((line) => (line.kind === 'code' ? { ...line, past: [] } : line)), gone: dated.gone.filter((past) => past.text.length < 600),
     });
   }
   const file: IndexFile = { source: { id: source.id, name: source.name, repo: source.repo, licence: source.licence, head, historyFrom, readOn: new Date().toISOString().slice(0, 10) }, pages };
   const json = JSON.stringify(file);
-  writeFileSync(`data/${source.id}.json`, json);
+  const packed = gzipSync(json, { level: 9 });
+  writeFileSync(`data/${source.id}.json.gz`, packed);
   const lines = pages.reduce((sum, page) => sum + page.lines.length, 0);
   const past = pages.reduce((sum, page) => sum + page.gone.length + page.lines.reduce((n, line) => n + line.past.length, 0), 0);
-  console.log(`${source.name}: ${pages.length} pages, ${lines} lines, ${past} old lines, ${missing} versions missing, ${(json.length / 1e6).toFixed(1)} MB, ${((Date.now() - started) / 1000).toFixed(1)} s, ${createHash('sha256').update(json).digest('hex').slice(0, 12)}`);
+  console.log(`${source.name}: ${pages.length} pages, ${lines} lines, ${past} old lines, ${missing} versions missing, ${(packed.length / 1e6).toFixed(1)} MB packed, ${((Date.now() - started) / 1000).toFixed(1)} s, ${createHash('sha256').update(json).digest('hex').slice(0, 12)}`);
 }

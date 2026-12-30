@@ -132,7 +132,7 @@ export function parse(source: string): Page {
       i += 2;
       while (i < lines.length && (lines[i] ?? '').includes('|')) {
         const row = cells(lines[i] ?? '');
-        const text = row.map((cell, n) => (cell ? (head[n] ? `${head[n]}: ${cell}` : cell) : '')).filter(Boolean).join(' | ');
+        const text = row.map((cell, n) => (cell ? (head[n] && /\w/.test(head[n]) ? `${head[n]}: ${cell}` : cell) : '')).filter(Boolean).join(' | ');
         push('row', text, i + 1);
         i++;
       }

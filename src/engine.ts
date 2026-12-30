@@ -27,14 +27,16 @@ export interface Hit {
 }
 export interface Found { status: 'found'; answer: Hit; others: Hit[]; size: number; pageSize: number }
 export interface NotFound { status: 'not_found'; reason: string; missing: string[]; closest: { page: string; url: string } | null; size: number }
-export type Verdict = 'still_true' | 'was_true' | 'says_otherwise' | 'no_figure' | 'not_found';
+export type Verdict = 'still_true' | 'was_true' | 'mixed' | 'says_otherwise' | 'no_figure' | 'not_found';
 export interface Checked {
-  verdict: Verdict; summary: string; answer: Hit | null; pageSize: number; was: (Was & { url: string; page: string; next: string | null }) | null; missing: string[]; size: number;
+  verdict: Verdict; summary: string; answer: Hit | null; pageSize: number; was: (Was & { url: string; page: string; next: string | null }) | null;
+  /** A line somewhere that still gives the old figure, when the docs disagree. */
+  stillSays: Hit | null; missing: string[]; size: number;
 }
 
 interface Doc { page: PageRecord; source: SourceInfo; line: Line | null; past: Past | null; owner: Line | null; length: number }
 interface Posting { doc: number; weight: number }
-interface Scored { doc: number; score: number; matched: Set<string> }
+interface Scored { doc: number; score: number; matched: Set<string>; own: Set<string> }
 
 export const fingerprint = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
@@ -96,7 +98,11 @@ export class Engine {
         const norm = 1.1 * (0.35 + 0.65 * (entry.length / this.meanLength));
         const part = (idf * weight * 2.1) / (weight + norm);
         const seen = scores.get(doc);
-        if (seen) { seen.score += part; seen.matched.add(term); } else scores.set(doc, { doc, score: part, matched: new Set([term]) });
+        const entryScore = seen ?? { doc, score: 0, matched: new Set<string>(), own: new Set<string>() };
+        entryScore.score += part;
+        entryScore.matched.add(term);
+        if (weight >= FIELD.text) entryScore.own.add(term);
+        if (!seen) scores.set(doc, entryScore);
       }
     }
     return [...scores.values()].sort((a, b) => b.score - a.score || a.doc - b.doc).slice(0, limit);
@@ -132,7 +138,7 @@ export class Engine {
     const ranked = this.rank(terms, accept, 400).map((entry) => {
       const doc = this.docs[entry.doc] as Doc;
       const line = doc.line as Line;
-      let score = entry.score * (0.35 + this.coverage(terms, entry.matched)) * this.trust(doc);
+      let score = this.weigh(terms, entry, doc);
       if (wants && !values(line.text).some(wants)) score *= 0.45;
       if (line.kind === 'code') score *= 0.6;
       return { ...entry, score };
@@ -166,16 +172,16 @@ export class Engine {
     const facts = values(claim);
     const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
     let pageSize = 0;
-    const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null): Checked =>
-      ({ verdict, summary, answer, was, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
+    const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null, stillSays: Hit | null = null): Checked =>
+      ({ verdict, summary, answer, was, stillSays, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
     if (subject.length < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
-    const holds = (doc: Doc): boolean => facts.every((fact) => values(text(doc)).some((value) => sameValue(fact, value)));
+    const holds = (line: string): boolean => gives(line, facts, subject);
     const candidates = this.rank(subject, (doc) => (doc.line ? doc.line.kind !== 'code' : true), 500).map((entry) => {
       const doc = this.docs[entry.doc] as Doc;
       const covered = this.coverage(subject, entry.matched);
-      return { doc, covered, matched: entry.matched, score: entry.score * (0.35 + covered) * this.trust(doc) };
+      return { doc, covered, matched: entry.matched, score: this.weigh(subject, entry, doc) };
     }).sort((a, b) => b.score - a.score);
     const now = candidates.filter((entry) => entry.doc.line);
     const top = now[0];
@@ -188,21 +194,48 @@ export class Engine {
 
     const best = (candidates[0] as { score: number }).score;
     const near = (entry: { covered: number; score: number }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6;
-    const stands = now.find((entry) => near(entry) && holds(entry.doc));
-    const old = candidates.find((entry) => near(entry) && entry.doc.past && holds(entry.doc) && !(entry.doc.owner && facts.every((fact) => values(entry.doc.owner!.text).some((value) => sameValue(fact, value)))));
-    if (stands && !(old && old.score > stands.score * 1.15)) return result('still_true', 'The page says this today.', current(stands));
+    const kinds = new Set(facts.map((fact) => kindOf(fact)));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
+    const stands = now.find((entry) => near(entry) && holds(text(entry.doc)));
+    // A line that was edited proves a change. A line that was only deleted proves much less.
+    const olds = candidates.filter((entry) => near(entry) && entry.doc.past && holds(entry.doc.past.text));
+    const edited = olds.find((entry) => entry.doc.owner && !holds(entry.doc.owner.text));
+    if (stands && (!edited || stands.score > edited.score * 1.3 || (stands.doc.line?.since ?? '') >= (edited.doc.past?.until ?? ''))) {
+      return result('still_true', 'The page says this today.', current(stands));
+    }
+    const old = edited ?? olds.find((entry) => !entry.doc.owner);
     if (old?.doc.past) {
       const { past, owner, page, source } = old.doc;
-      pageSize = Math.ceil(page.chars / 4);
       const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
-      return owner
-        ? result('was_true', `The page said this until ${past.until}. It now says something else.`, this.hit(old.doc, owner), [], was)
-        : result('was_true', `The page said this until ${past.until}. The line has since been removed.`, null, [], was);
+      if (!owner) return result('was_true', `The page said this until ${past.until}. That line has since been removed.`, other ? current(other) : null, [], was);
+      pageSize = Math.ceil(page.chars / 4);
+      const answer = this.hit(old.doc, owner);
+      const sibling = stands?.doc.page === page && stands.doc.line?.kind === 'row' && owner.kind === 'row';
+      const elsewhere = stands && !sibling && stands.score >= old.score * 0.7 ? stands.doc : this.alsoOnPage(old.doc, facts, subject);
+      return elsewhere?.line
+        ? result('mixed', `The page changed this on ${past.until}. Another line still gives your figure, so read both.`, answer, [], was, this.hit(elsewhere, elsewhere.line))
+        : result('was_true', `The page said this until ${past.until}. It now says something else.`, answer, [], was);
     }
-    const kinds = new Set(facts.map((fact) => kindOf(fact)));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.75 && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
     if (other) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
     return result('not_found', 'No page in the index gives this figure, now or before.', null, subject.filter((term) => !top.matched.has(term)));
+  }
+
+  /** The same page may still give the old figure, for instance to people on an older plan. */
+  private alsoOnPage(doc: Doc, facts: Value[], subject: string[]): Doc | null {
+    let best: Doc | null = null;
+    let most = 0.45;
+    for (const line of doc.page.lines) {
+      // Another row of the table is about another thing, so it settles nothing.
+      if (line.kind === 'code' || line === doc.owner || (line.kind === 'row' && doc.owner?.kind === 'row') || !gives(line.text, facts, subject)) continue;
+      const own = new Set(words(line.text));
+      const covered = this.coverage(subject, own);
+      if (covered > most) { most = covered; best = { ...doc, line, past: null, owner: null }; }
+    }
+    return best;
+  }
+
+  private weigh(terms: string[], entry: Scored, doc: Doc): number {
+    return entry.score * (0.35 + this.coverage(terms, entry.matched)) * (0.6 + 0.4 * this.coverage(terms, entry.own)) * this.trust(doc);
   }
 
   /** Upgrade guides describe the old way on purpose, so they come after the reference pages. */
@@ -258,9 +291,25 @@ export function wanted(query: string): ((value: Value) => boolean) | null {
   const q = query.toLowerCase();
   const time = new Set(['ms', 's', 'min', 'h', 'day', 'week', 'month', 'year']);
   const size = new Set(['b', 'kb', 'mb', 'gb', 'tb']);
-  if (/\bhow long\b|\btimeout\b.*\?|\bduration\b/.test(q)) return (value) => time.has(value.unit);
+  if (/\bhow long\b|\btime ?out\b|\bduration\b/.test(q)) return (value) => time.has(value.unit);
   if (/\bhow (big|large)\b|\bhow much (memory|storage|space|disk)\b|\b(memory|size) limit\b/.test(q)) return (value) => size.has(value.unit);
   if (/\bhow much\b.*\b(cost|charge|price)|\b(price|cost) of\b|\bpricing\b/.test(q)) return (value) => value.unit === '$';
   if (/\bhow many\b|\blimits?\b|\bmaximum\b|\bmax\b/.test(q)) return () => true;
   return null;
+}
+
+/**
+ * Does a line give these figures for this subject? In a table, "Free: 3 MB | Paid: 10 MB"
+ * gives 10 MB for the paid plan only. "Changing from 1 to 2" does not give 1.
+ */
+export function gives(line: string, facts: Value[], subject: string[]): boolean {
+  const cells = line.includes(' | ') ? line.split(' | ') : [line];
+  const named = (cell: string): string[] => words(cell.split(': ')[0] ?? '').filter((word) => subject.includes(word));
+  const shared = new Set(cells.flatMap(named));
+  const special = cells.length > 2 ? [...shared].filter((word) => cells.slice(1).filter((cell) => named(cell).includes(word)).length === 1) : [];
+  return facts.every((fact) => cells.some((cell, n) => {
+    const text = cell.replace(/\b(chang|increas|rais|reduc|lower|bump|mov)\w*\s+from\s+\S+(\s+[A-Za-z]+|\s*\/\s*\S+)?/gi, '');
+    if (!values(text).some((value) => sameValue(fact, value))) return false;
+    return n === 0 || !special.length || special.some((word) => named(cell).includes(word));
+  }));
 }

@@ -100,20 +100,23 @@ function showCheck(data, statement) {
   const said = {
     still_true: 'Yes. The page still says this.',
     was_true: data.was ? `Not any more. This changed on ${day(data.was.until)}.` : '',
+    mixed: data.was ? `Careful. This changed on ${day(data.was.until)}, but the docs still give your figure in one place.` : '',
     says_otherwise: 'No. The page gives a different figure.',
     no_figure: 'There’s no figure to compare here, so read the closest line yourself.',
     not_found: 'We can’t find this on any page we read.',
   }[data.verdict];
-  if (data.was && data.answer) {
+  if (data.was && data.answer && data.was.next) {
     const parts = compare(data.was.line, data.answer.line);
     items.push(then(data.was, side(parts, 'old')), now(data.answer, side(parts, 'new')));
     const fixed = correct(statement, data.was.line, data.answer.line);
-    if (fixed) { marked.replaceChildren(...fixed); marked.hidden = false; box.hidden = true; }
+    if (fixed && data.verdict === 'was_true') { marked.replaceChildren(...fixed); marked.hidden = false; box.hidden = true; }
+    if (data.stillSays) items.push(entry('Also says today', [data.stillSays.line], [link(data.stillSays.url, `${data.stillSays.source}: ${data.stillSays.page}`), '. ', link(data.stillSays.proof.file, 'See the line in the source'), '.'], 'also'));
   } else if (data.was) {
     items.push(then(data.was, [el('del', {}, data.was.line)]));
+    if (data.answer) items.push(now(data.answer, [el('span', { className: 'mark' }, data.answer.line)]));
   } else if (data.answer) items.push(now(data.answer, [el('span', { className: 'mark' }, data.answer.line)]));
   return [el('p', { className: 'verdict' }, said), items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data),
-    data.was && !data.answer ? el('p', { className: 'help' }, 'The line was removed and nothing took its place, so don’t rely on it.') : null, reading(data.size, data.pageSize)];
+    data.was && !data.answer ? el('p', { className: 'help' }, 'The line was removed, and nothing we read replaced it. Don’t rely on it.') : null, reading(data.size, data.pageSize)];
 }
 function showFind(data) {
   if (data.status === 'not_found') return [el('p', { className: 'verdict' }, 'We don’t have a line that answers this.'), nothing(data)];

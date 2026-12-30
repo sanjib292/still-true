@@ -1,0 +1,19 @@
+MISS  The AI Gateway waits at most 5 seconds before retrying
+      wanted was_true (60 seconds), got mixed
+      then: retryDelay: Delay before retrying, in milliseconds (maximum of 5 seconds).
+      now: retryDelay: Delay before retrying, in milliseconds (maximum of 60 seconds).
+      https://developers.cloudflare.com/ai-gateway/usage/universal/
+MISS  Workers Logs are kept for at most 7 days
+      wanted still_true (7 days), got mixed
+      then: : Workflow state and logs will be retained for 3 days on the Workers Free plan and for 7 days on the Workers Paid plan.
+      now: : On the Workers Free plan, Workflow instance state and logs are retained for 3 days.
+      https://developers.cloudflare.com/workflows/reference/limits/
+MISS  The Workers free plan gives 100 environment variables per Worker
+      wanted says_otherwise (64/Worker), got says_otherwise
+      now: Metric: Environment variables | Free plan: 64 | Paid plans: 64
+      https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/
+MISS  Prometheus in Docker scrapes every 60 seconds by default
+      wanted says_otherwise (15 seconds), got says_otherwise
+      now: By default, Prometheus and Datadog scrape metrics at a 15 second interval.
+      https://docs.docker.com/scout/explore/metrics-exporter/
+held: 20 of 24 right. 0 old or wrong figures passed as still true.
