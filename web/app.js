@@ -101,7 +101,7 @@ const RULING = {
   mixed: (data) => `Careful. The docs changed on ${day(data.was.until)}, but they still give your figure in one place.`,
   says_otherwise: () => 'No. The page gives a different figure.',
   no_figure: () => 'There’s no figure to compare here, so read the closest line yourself.',
-  not_found: () => 'We can’t find this on any page we read, so don’t count on it.',
+  not_found: (data) => (data.was ? `The docs took this line out on ${day(data.was.until)} and put nothing in its place, so it may still be true.` : data.missing?.length && /don’t speak for/.test(data.summary) ? data.summary : 'We can’t find this on any page we read, so don’t count on it.'),
   pending: () => 'No docs page settles this, so live services are being asked.',
   offline: () => 'The live check didn’t go through, so this isn’t checked.',
 };
@@ -112,7 +112,7 @@ function evidence(data) {
     items.push(then(data.was, side(parts, 'old')), now(data.answer, side(parts, 'new')));
     if (data.stillSays) items.push(entry('Also says today', [data.stillSays.line], [link(data.stillSays.url, `${data.stillSays.source}: ${data.stillSays.page}`), '. ', link(data.stillSays.proof.file, 'See the line in the source'), '.'], 'also'));
   } else {
-    if (data.was) items.push(then(data.was, [el('del', {}, data.was.line)]));
+    if (data.was) items.push(then(data.was, [data.was.line]));
     if (data.answer) items.push(now(data.answer, [el('span', { className: 'mark' }, data.answer.line)]));
   }
   return items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data);

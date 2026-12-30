@@ -90,6 +90,20 @@ export function values(text: string): Value[] {
   return out;
 }
 
+const FIGURE = /(?<![\w.])(\$)?(\d[\d,]*(?:\.\d+)?)(?:[\s-]*(thousand|million|billion|k)\b)?(?:[\s-]*(%|[A-Za-z]+))?/gi;
+/** The statement without its figures: "up to 10 MB" is about neither 10 nor MB. */
+export const bare = (text: string): string => text.replace(FIGURE, (all, dollar: string | undefined, _n, _m, word: string | undefined) => (word && !dollar && UNIT[word.toLowerCase()] ? ' ' : all));
+/** What the plain numbers count: "4 slices" gives "slice". Numbers with a unit are left out. */
+export function counted(text: string): string[] {
+  const out: string[] = [];
+  for (const match of text.matchAll(FIGURE)) {
+    const word = match[4]?.toLowerCase();
+    if (match[1] || !word || word === '%' || UNIT[word] || STOP.has(word) || word.length < 4) continue;
+    out.push(root(word));
+  }
+  return out;
+}
+
 const SCALE: Record<string, [string, number]> = {
   b: ['size', 1], kb: ['size', 1e3], mb: ['size', 1e6], gb: ['size', 1e9], tb: ['size', 1e12],
   ms: ['time', 1], s: ['time', 1e3], min: ['time', 6e4], h: ['time', 3.6e6], day: ['time', 8.64e7], week: ['time', 6.048e8],

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
-import { roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
+import { bare, counted, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
+import { scope } from './scope.ts';
 
 export interface Proof {
   /** The line in the public source file, pinned to the commit we read. Anyone can open it. */
@@ -177,15 +178,22 @@ export class Engine {
   check(claim: string): Checked {
     const facts = values(claim);
     const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
+    // Units help to rank lines, but "a year has 365 days" is not about days.
+    const about = new Set(words(bare(claim)).filter((term) => !/^\d/.test(term)));
+    const { ours, outside } = scope(claim);
+    // "3 toasters" and "3 regions" are both 3. They can only be compared when the line counts the same thing.
+    const things = counted(claim);
     let pageSize = 0;
     let closest: Checked['closest'] = null;
     const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null, stillSays: Hit | null = null): Checked =>
       ({ verdict, summary, answer, was, stillSays, closest: verdict === 'not_found' ? closest : null, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
-    if (subject.length < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
+    if (about.size < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
+
+    if (outside.length && !ours) return result('not_found', `The docs we read don’t speak for ${outside[0]}, so this isn’t checked.`, null, outside);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
     const holds = (line: string): boolean => gives(line, facts, subject);
-    const candidates = this.rank(subject, (doc) => (doc.line ? doc.line.kind !== 'code' : true), 500).map((entry) => {
+    const candidates = this.rank(subject, (doc) => (!ours || ours.has(doc.source.id)) && (doc.line ? doc.line.kind !== 'code' : true), 500).map((entry) => {
       const doc = this.docs[entry.doc] as Doc;
       const covered = this.coverage(subject, entry.matched);
       return { doc, covered, matched: entry.matched, score: this.weigh(subject, entry, doc) };
@@ -201,9 +209,10 @@ export class Engine {
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
 
     const best = (candidates[0] as { score: number }).score;
-    const near = (entry: { covered: number; score: number }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6;
+    const same = (entry: { matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing));
+    const near = (entry: { covered: number; score: number; matched: Set<string> }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6 && same(entry);
     const kinds = new Set(facts.map((fact) => kindOf(fact)));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
     const stands = now.find((entry) => near(entry) && holds(text(entry.doc)));
     // A line that was edited proves a change. A line that was only deleted proves much less.
     const olds = candidates.filter((entry) => near(entry) && entry.doc.past && holds(entry.doc.past.text));
@@ -215,7 +224,8 @@ export class Engine {
     if (old?.doc.past) {
       const { past, owner, page, source } = old.doc;
       const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
-      if (!owner) return result('was_true', `The docs said this until ${past.until}. That line has since been removed.`, other ? current(other) : null, [], was);
+      // Taking a line away is not saying the opposite.
+      if (!owner) return result('not_found', `The docs gave this figure until ${past.until}. That line was removed and nothing replaced it, so it may still be true.`, null, [], was);
       pageSize = Math.ceil(page.chars / 4);
       const answer = this.hit(old.doc, owner);
       const sibling = stands?.doc.page === page && stands.doc.line?.kind === 'row' && owner.kind === 'row';
