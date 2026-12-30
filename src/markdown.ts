@@ -101,7 +101,7 @@ export function parse(source: string): Page {
 
   for (let i = start; i < lines.length; i++) {
     const line = lines[i] ?? '';
-    const trimmed = line.trim();
+    const trimmed = line.trim().replace(/^(>\s?)+(\[![A-Z]+\])?/, '').trim();
     const fence = /^(`{3,}|~{3,})/.exec(trimmed);
     if (fence) {
       flush();
@@ -148,7 +148,7 @@ export function parse(source: string): Page {
       continue;
     }
     if (!prose.length) { proseLine = i + 1; proseKind = 'text'; }
-    prose.push(trimmed.replace(/^>\s?(\[![A-Z]+\])?/, ''));
+    prose.push(trimmed);
   }
   flush();
   if (!page.title) page.title = page.pieces[0]?.headings[0] ?? '';

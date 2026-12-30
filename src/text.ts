@@ -25,7 +25,10 @@ const SYNONYM: Record<string, string> = {
   price: 'cost', pricing: 'cost', priced: 'cost', charge: 'cost', fee: 'cost',
   repo: 'repository', config: 'configuration', configure: 'configuration', db: 'database',
   env: 'environment', js: 'javascript', ts: 'typescript', params: 'parameter', param: 'parameter',
-  function: 'function', func: 'function', removed: 'remove', deprecated: 'deprecate', timeout: 'timeout',
+  function: 'function', func: 'function', removed: 'remove', deprecated: 'deprecate',
+  requirement: 'require', minimum: 'require', min: 'require', need: 'require', needed: 'require',
+  replaced: 'rename', replace: 'rename', renamed: 'rename', successor: 'rename',
+  expiry: 'expire', expiration: 'expire', cached: 'cache', caching: 'cache', caches: 'cache',
 };
 
 export function stem(word: string): string {
@@ -82,6 +85,9 @@ const SCALE: Record<string, [string, number]> = {
   b: ['size', 1], kb: ['size', 1e3], mb: ['size', 1e6], gb: ['size', 1e9], tb: ['size', 1e12],
   ms: ['time', 1], s: ['time', 1e3], min: ['time', 6e4], h: ['time', 3.6e6], day: ['time', 8.64e7], week: ['time', 6.048e8],
 };
+
+/** The family a figure belongs to, so a size is never compared with a time. */
+export const kindOf = (value: Value): string => SCALE[value.unit]?.[0] ?? value.unit;
 
 /** 1 GB equals 1000 MB; 5 minutes equals 300 seconds; a bare 5 never equals 5 GB. */
 export function sameValue(a: Value, b: Value): boolean {

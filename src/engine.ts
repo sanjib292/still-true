@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
-import { roughSize, sameValue, values, words, type Value } from './text.ts';
+import { roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
 
 export interface Proof {
   /** The line in the public source file, pinned to the commit we read. Anyone can open it. */
@@ -25,11 +25,11 @@ export interface Hit {
   fingerprint: string;
   proof: Proof;
 }
-export interface Found { status: 'found'; answer: Hit; others: Hit[]; tokens: number; pageSize: number }
-export interface NotFound { status: 'not_found'; reason: string; missing: string[]; closest: { page: string; url: string } | null; tokens: number }
-export type Verdict = 'still_true' | 'was_true' | 'says_otherwise' | 'not_found';
+export interface Found { status: 'found'; answer: Hit; others: Hit[]; size: number; pageSize: number }
+export interface NotFound { status: 'not_found'; reason: string; missing: string[]; closest: { page: string; url: string } | null; size: number }
+export type Verdict = 'still_true' | 'was_true' | 'says_otherwise' | 'no_figure' | 'not_found';
 export interface Checked {
-  verdict: Verdict; summary: string; answer: Hit | null; was: (Was & { url: string; page: string; next: string | null }) | null; missing: string[]; tokens: number;
+  verdict: Verdict; summary: string; answer: Hit | null; was: (Was & { url: string; page: string; next: string | null }) | null; missing: string[]; size: number;
 }
 
 interface Doc { page: PageRecord; source: SourceInfo; line: Line | null; past: Past | null; owner: Line | null; length: number }
@@ -132,7 +132,7 @@ export class Engine {
     const ranked = this.rank(terms, accept, 400).map((entry) => {
       const doc = this.docs[entry.doc] as Doc;
       const line = doc.line as Line;
-      let score = entry.score * (0.35 + this.coverage(terms, entry.matched));
+      let score = entry.score * (0.35 + this.coverage(terms, entry.matched)) * this.trust(doc);
       if (wants && !values(line.text).some(wants)) score *= 0.45;
       if (line.kind === 'code') score *= 0.6;
       return { ...entry, score };
@@ -154,53 +154,59 @@ export class Engine {
       others.push(this.hit(doc, doc.line));
     }
     const answer = this.hit(closest, closest.line);
-    return { status: 'found', answer, others, tokens: roughSize(answer.line), pageSize: roughSize('x'.repeat(closest.page.chars)) };
+    return { status: 'found', answer, others, size: roughSize(answer.line), pageSize: roughSize('x'.repeat(closest.page.chars)) };
   }
 
-  /** Is this statement still what the page says? */
+  /**
+   * Is the figure in this statement still the one on the page?
+   * Rules can compare figures. They cannot judge meaning, so a statement without
+   * a figure gets the closest line to read and no verdict.
+   */
   check(claim: string): Checked {
-    const terms = [...new Set(words(claim))];
     const facts = values(claim);
-    const subject = terms.filter((term) => !/^\$?\d/.test(term));
-    const none = (missing: string[]): Checked => ({ verdict: 'not_found', summary: 'No page in the index says this, now or before.', answer: null, was: null, missing, tokens: 0 });
-    if (subject.length < 2) return none(terms);
-    const holds = (text: string): boolean => facts.every((fact) => values(text).some((value) => sameValue(fact, value)));
-    const weigh = (entries: Scored[]): (Scored & { covered: number })[] => entries
-      .map((entry) => ({ ...entry, covered: this.coverage(subject, entry.matched) }))
-      .map((entry) => ({ ...entry, score: entry.score * (0.35 + entry.covered) }))
-      .sort((a, b) => b.score - a.score || a.doc - b.doc);
-    const now = weigh(this.rank(subject, (doc) => doc.line !== null && doc.line.kind !== 'code', 300));
-    const before = weigh(this.rank(subject, (doc) => doc.past !== null, 300));
+    const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
+    const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null): Checked =>
+      ({ verdict, summary, answer, was, missing, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
+    if (subject.length < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
+
+    const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
+    const holds = (doc: Doc): boolean => facts.every((fact) => values(text(doc)).some((value) => sameValue(fact, value)));
+    const candidates = this.rank(subject, (doc) => (doc.line ? doc.line.kind !== 'code' : true), 500).map((entry) => {
+      const doc = this.docs[entry.doc] as Doc;
+      const covered = this.coverage(subject, entry.matched);
+      return { doc, covered, matched: entry.matched, score: entry.score * (0.35 + covered) * this.trust(doc) };
+    }).sort((a, b) => b.score - a.score);
+    const now = candidates.filter((entry) => entry.doc.line);
     const top = now[0];
-    const text = (entry: Scored): string => { const doc = this.docs[entry.doc] as Doc; return (doc.line ?? doc.past)!.text; };
-    const near = (entry: Scored & { covered: number }): boolean => entry.covered >= 0.6;
+    if (!top || top.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject.filter((term) => !top?.matched.has(term)));
+    const current = (entry: { doc: Doc }): Hit => this.hit(entry.doc, entry.doc.line as Line);
+    if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
 
-    const stands = now.find((entry) => near(entry) && entry.score >= (top?.score ?? 0) * 0.7 && holds(text(entry)) && sameSense(claim, text(entry)));
-    const old = before.find((entry) => near(entry) && holds(text(entry)) && sameSense(claim, text(entry)) && entry.score >= (before[0]?.score ?? 0) * 0.6);
-    const oldDoc = old ? this.docs[old.doc] as Doc : null;
+    const best = (candidates[0] as { score: number }).score;
+    const near = (entry: { covered: number; score: number }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6;
+    const stands = now.find((entry) => near(entry) && holds(entry.doc));
+    const old = candidates.find((entry) => near(entry) && entry.doc.past && holds(entry.doc) && !(entry.doc.owner && facts.every((fact) => values(entry.doc.owner!.text).some((value) => sameValue(fact, value)))));
+    if (stands && !(old && old.score > stands.score * 1.15)) return result('still_true', 'The page says this today.', current(stands));
+    if (old?.doc.past) {
+      const { past, owner, page, source } = old.doc;
+      const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
+      return owner
+        ? result('was_true', `The page said this until ${past.until}. It now says something else.`, this.hit(old.doc, owner), [], was)
+        : result('was_true', `The page said this until ${past.until}. The line has since been removed.`, null, [], was);
+    }
+    const kinds = new Set(facts.map((fact) => kindOf(fact)));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.75 && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
+    if (other) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
+    return result('not_found', 'No page in the index gives this figure, now or before.', null, subject.filter((term) => !top.matched.has(term)));
+  }
 
-    if (stands && (!old || !oldDoc || stands.score >= old.score * 0.95 || !facts.length)) {
-      const doc = this.docs[stands.doc] as Doc;
-      const answer = this.hit(doc, doc.line as Line);
-      return { verdict: 'still_true', summary: 'The page says this today.', answer, was: null, missing: [], tokens: roughSize(answer.line) };
-    }
-    if (old && oldDoc?.past && (!top || old.score >= top.score * 0.55)) {
-      const { past, owner, page, source } = oldDoc;
-      const answer = owner ? this.hit(oldDoc, owner) : null;
-      return {
-        verdict: 'was_true',
-        summary: owner ? `That was true until ${past.until}. The page now says something else.` : `That was on the page until ${past.until}. The line has been removed.`,
-        answer,
-        was: { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null },
-        missing: [], tokens: roughSize(past.text + (answer?.line ?? '')),
-      };
-    }
-    if (top && near(top) && facts.length && values(text(top)).length) {
-      const doc = this.docs[top.doc] as Doc;
-      const answer = this.hit(doc, doc.line as Line);
-      return { verdict: 'says_otherwise', summary: 'The closest line gives a different figure.', answer, was: null, missing: [], tokens: roughSize(answer.line) };
-    }
-    return none(subject.filter((term) => !top?.matched.has(term)));
+  /** Upgrade guides describe the old way on purpose, so they come after the reference pages. */
+  private trust(doc: Doc): number {
+    const text = (doc.line ?? doc.past)!.text;
+    let trust = 1;
+    if (/\/(upgrading|migrating|migrate|migration|changelog|release-notes|codemods|blog|faq|examples?|tutorials?)\b/.test(doc.page.url)) trust *= 0.6;
+    if (/\b(previous(ly)?|formerly|used to|back to|earlier versions?|prior to|no longer|was changed|for example|e\.g\.)\b/i.test(text)) trust *= 0.7;
+    return trust;
   }
 
   /** A line with its neighbours, for an agent that needs a little more. */
@@ -218,7 +224,7 @@ export class Engine {
   }
 
   private no(reason: string, missing: string[], doc: Doc | null): NotFound {
-    return { status: 'not_found', reason, missing, closest: doc ? { page: doc.page.title, url: doc.page.url } : null, tokens: roughSize(reason) };
+    return { status: 'not_found', reason, missing, closest: doc ? { page: doc.page.title, url: doc.page.url } : null, size: roughSize(reason) };
   }
 }
 
@@ -232,10 +238,4 @@ export function wanted(query: string): ((value: Value) => boolean) | null {
   if (/\bhow much\b.*\b(cost|charge|price)|\b(price|cost) of\b|\bpricing\b/.test(q)) return (value) => value.unit === '$';
   if (/\bhow many\b|\blimits?\b|\bmaximum\b|\bmax\b/.test(q)) return () => true;
   return null;
-}
-
-/** "is supported" and "is not supported" share every word but one. */
-function sameSense(claim: string, line: string): boolean {
-  const no = /\b(not|no longer|never|cannot|can't|doesn't|don't|isn't|unsupported|deprecated|removed)\b/i;
-  return no.test(claim) === no.test(line);
 }
