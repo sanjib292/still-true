@@ -11,6 +11,7 @@
     "fetch": "node src/fetch-source.ts",
     "index": "node src/build-index.ts",
     "start": "node src/server.ts",
+    "build": "node src/build.ts",
     "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
