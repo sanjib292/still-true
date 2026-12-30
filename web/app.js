@@ -97,8 +97,8 @@ function reading(ours, page, count = 1) {
 
 const RULING = {
   still_true: () => 'Still true. The page says this today.',
-  was_true: (data) => (data.was ? `Not any more. This changed on ${day(data.was.until)}.` : 'Not any more.'),
-  mixed: (data) => `Careful. This changed on ${day(data.was.until)}, but the docs still give your figure in one place.`,
+  was_true: (data) => (data.was ? `Not any more. The docs changed on ${day(data.was.until)}.` : 'Not any more.'),
+  mixed: (data) => `Careful. The docs changed on ${day(data.was.until)}, but they still give your figure in one place.`,
   says_otherwise: () => 'No. The page gives a different figure.',
   no_figure: () => 'There’s no figure to compare here, so read the closest line yourself.',
   not_found: () => 'We can’t find this on any page we read, so don’t count on it.',
@@ -152,13 +152,14 @@ function showFind(data) {
     const parts = compare(answer.was[0].line, answer.line);
     items.unshift(then(answer.was[0], side(parts, 'old')));
   }
-  return [el('p', { className: 'verdict' }, answer.was[0] ? `This is today’s line. It changed on ${day(answer.was[0].until)}.` : 'This is today’s line.'), el('ul', { className: 'dated' }, ...items), reading(data.size, data.pageSize)];
+  return [el('p', { className: 'verdict' }, answer.was[0] ? `This is today’s line. The docs changed it on ${day(answer.was[0].until)}.` : 'This is today’s line.'), el('ul', { className: 'dated' }, ...items), reading(data.size, data.pageSize)];
 }
 function nothing(data) {
   return el('div', {},
     el('p', { className: 'help' }, data.missing?.length ? `No single line covers: ${data.missing.join(', ')}.` : 'Nothing close enough turned up.'),
     el('p', { className: 'help' }, 'Name the product and the setting, such as “Workers memory limit”. If you did, the docs we read may not say it.'),
-    data.closest ? el('p', { className: 'help' }, 'The closest page is ', link(data.closest.url, data.closest.page), '.') : null);
+    data.closest?.line ? el('p', { className: 'help' }, `The closest line we found: “${data.closest.line.slice(0, 260)}” on `, link(data.closest.url, data.closest.page), '.')
+      : data.closest ? el('p', { className: 'help' }, 'The closest page is ', link(data.closest.url, data.closest.page), '.') : null);
 }
 
 /** One sentence at a time, without cutting at "v1.2" or "Next.js". */
@@ -231,11 +232,12 @@ fit();
 ask(box.value);
 
 fetch('/api/about').then((response) => (response.ok ? response.json() : Promise.reject())).then((about) => {
+  const names = about.sources.map((source) => source.name);
   $('lately').replaceChildren(...about.recent.map((change) => el('li', {}, el('button', { type: 'button', onclick: () => set(change.before, true) },
     el('span', { className: 'when' }, short(change.on)),
     el('span', {}, el('span', { className: 'said' }, ...compare(change.before, change.after).map((part) => (part.type === 'same' || !part.text.trim() ? part.text : el(part.type === 'gone' ? 'del' : 'ins', {}, part.text)))), el('span', { className: 'where' }, `${change.source}: ${change.page}`))))));
-  const names = about.sources.map((source) => source.name);
+  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.`;
   $('covers').textContent = `${number(about.pages)} pages of public docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  $('history').textContent = `Its history starts in January 2025, and it last read them on ${day(about.sources[0].readOn)}.`;
+  $('history').textContent = `It dates a change by the day the docs were edited, not the day the product changed. It last read them on ${day(about.sources[0].readOn)}.`;
   $('credit').replaceChildren('Quotes come from public documentation under open licences: ', ...about.sources.flatMap((source, n) => [n ? ', ' : '', link(`https://github.com/${source.repo}`, source.name), ` (${source.licence})`]), '. Still True isn’t connected to any of them.');
 }).catch(() => { $('lately').replaceChildren(el('li', { className: 'wait' }, 'The latest edits didn’t load. Reload the page to try again.')); });

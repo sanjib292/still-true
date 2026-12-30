@@ -25,13 +25,19 @@ export interface Hit {
   fingerprint: string;
   proof: Proof;
 }
+/** A ranked page, the way an agent should see a search result: why it is here and how far to trust it. */
+export interface Link { url: string; title: string; slice_id: string; date: string | null; trust: number; reason: string }
+export interface Outline { url: string; title: string; updated: string | null; outline: { heading: string; slice_id: string; lines: number }[]; best: { slice_id: string; line: string } | null; warnings: string[] }
+export type Role = 'builder' | 'buyer' | 'security';
+const ROLE_PAGES: Record<Role, RegExp> = { builder: /api|reference|get-started|configuration|functions/, buyer: /pricing|billing|usage|plans|limits/, security: /security|auth|access|policy|permissions|limits/ };
+
 export interface Found { status: 'found'; answer: Hit; others: Hit[]; size: number; pageSize: number }
 export interface NotFound { status: 'not_found'; reason: string; missing: string[]; closest: { page: string; url: string } | null; size: number }
 export type Verdict = 'still_true' | 'was_true' | 'mixed' | 'says_otherwise' | 'no_figure' | 'not_found';
 export interface Checked {
   verdict: Verdict; summary: string; answer: Hit | null; pageSize: number; was: (Was & { url: string; page: string; next: string | null }) | null;
   /** A line somewhere that still gives the old figure, when the docs disagree. */
-  stillSays: Hit | null; missing: string[]; size: number;
+  stillSays: Hit | null; missing: string[]; closest: { page: string; url: string; line: string } | null; size: number;
 }
 
 interface Doc { page: PageRecord; source: SourceInfo; line: Line | null; past: Past | null; owner: Line | null; length: number }
@@ -172,8 +178,9 @@ export class Engine {
     const facts = values(claim);
     const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
     let pageSize = 0;
+    let closest: Checked['closest'] = null;
     const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null, stillSays: Hit | null = null): Checked =>
-      ({ verdict, summary, answer, was, stillSays, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
+      ({ verdict, summary, answer, was, stillSays, closest: verdict === 'not_found' ? closest : null, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
     if (subject.length < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
@@ -185,6 +192,7 @@ export class Engine {
     }).sort((a, b) => b.score - a.score);
     const now = candidates.filter((entry) => entry.doc.line);
     const top = now[0];
+    if (top && top.covered >= 0.35) closest = { page: top.doc.page.title, url: top.doc.page.url, line: text(top.doc) };
     if (!top || top.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject.filter((term) => !top?.matched.has(term)));
     const current = (entry: { doc: Doc }): Hit => {
       pageSize = Math.ceil(entry.doc.page.chars / 4);
@@ -207,14 +215,14 @@ export class Engine {
     if (old?.doc.past) {
       const { past, owner, page, source } = old.doc;
       const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
-      if (!owner) return result('was_true', `The page said this until ${past.until}. That line has since been removed.`, other ? current(other) : null, [], was);
+      if (!owner) return result('was_true', `The docs said this until ${past.until}. That line has since been removed.`, other ? current(other) : null, [], was);
       pageSize = Math.ceil(page.chars / 4);
       const answer = this.hit(old.doc, owner);
       const sibling = stands?.doc.page === page && stands.doc.line?.kind === 'row' && owner.kind === 'row';
       const elsewhere = stands && !sibling && stands.score >= old.score * 0.7 ? stands.doc : this.alsoOnPage(old.doc, facts, subject);
       return elsewhere?.line
-        ? result('mixed', `The page changed this on ${past.until}. Another line still gives your figure, so read both.`, answer, [], was, this.hit(elsewhere, elsewhere.line))
-        : result('was_true', `The page said this until ${past.until}. It now says something else.`, answer, [], was);
+        ? result('mixed', `The docs changed this on ${past.until}. Another line still gives your figure, so read both.`, answer, [], was, this.hit(elsewhere, elsewhere.line))
+        : result('was_true', `The docs said this until ${past.until}. They now say something else.`, answer, [], was);
     }
     if (other) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
     return result('not_found', 'No page in the index gives this figure, now or before.', null, subject.filter((term) => !top.matched.has(term)));
@@ -279,6 +287,52 @@ export class Engine {
       };
     }
     return null;
+  }
+
+  /** Ranked pages with a date, a trust score and a reason. The page itself is never sent. */
+  links(query: string, options: { role?: Role; freshness?: string } = {}, limit = 5): Link[] {
+    const terms = [...new Set(words(query))];
+    const ranked = this.rank(terms, (doc) => doc.line !== null && (!options.freshness || (doc.page.updated ?? '') >= options.freshness), 400)
+      .map((entry) => {
+        const doc = this.docs[entry.doc] as Doc;
+        return { doc, covered: this.coverage(terms, entry.matched), score: this.weigh(terms, entry, doc) * (options.role && ROLE_PAGES[options.role].test(doc.page.url) ? 1.25 : 1) };
+      }).sort((a, b) => b.score - a.score);
+    const out: Link[] = [];
+    for (const { doc, covered } of ranked) {
+      if (out.length === limit || covered < 0.5) break;
+      if (out.some((link) => link.url === doc.page.url)) continue;
+      const trust = Math.round(covered * (this.trust(doc) < 1 ? 0.7 : 1) * 100) / 100;
+      const hit = this.hit(doc, doc.line as Line);
+      out.push({
+        url: doc.page.url, title: doc.page.title, slice_id: hit.id, date: doc.page.updated, trust,
+        reason: `${Math.round(covered * 100)}% of the question is on one line of ${doc.source.name}'s own docs.${hit.was[0] ? ` That line changed on ${hit.was[0].until}.` : ''}`,
+      });
+    }
+    return out;
+  }
+
+  /** What a page holds and what to watch for, without sending the page. */
+  inspect(url: string, query = ''): Outline | null {
+    const tidy = (address: string): string => address.replace(/[#?].*$/, '').replace(/\/$/, '');
+    const docs = this.docs.filter((doc) => doc.line && tidy(doc.page.url) === tidy(url));
+    const first = docs[0];
+    if (!first) return null;
+    const outline: Outline['outline'] = [];
+    for (const doc of docs) {
+      const heading = doc.line!.headings.at(-1) ?? 'Start of the page';
+      const last = outline.at(-1);
+      if (last?.heading === heading) last.lines++;
+      else outline.push({ heading, slice_id: this.hit(doc, doc.line!).id, lines: 1 });
+    }
+    const terms = [...new Set(words(query))];
+    const best = terms.length ? this.rank(terms, (doc) => doc.line !== null && doc.page === first.page, 50)[0] : undefined;
+    const line = best ? (this.docs[best.doc] as Doc) : null;
+    const warnings: string[] = [];
+    const moved = docs.flatMap((doc) => doc.line!.past.slice(0, 1)).filter((past) => values(past.text).length).map((past) => past.until).sort();
+    if (moved.length) warnings.push(`${moved.length} ${moved.length === 1 ? 'line' : 'lines'} on this page changed a figure or a yes or no since ${first.source.historyFrom}, most recently on ${moved.at(-1)}. Older answers about it may be wrong.`);
+    if (!first.page.updated) warnings.push(`Nobody has edited this page since ${first.source.historyFrom} or earlier.`);
+    if (query && (!best || this.coverage(terms, best.matched) < 0.5)) warnings.push('No single line on this page covers the question.');
+    return { url: first.page.url, title: first.page.title, updated: first.page.updated, outline, best: line?.line ? { slice_id: this.hit(line, line.line).id, line: line.line.text } : null, warnings };
   }
 
   private no(reason: string, missing: string[], doc: Doc | null): NotFound {

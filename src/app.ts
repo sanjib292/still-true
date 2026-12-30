@@ -1,4 +1,4 @@
-import type { Engine } from './engine.ts';
+import type { Engine, Role } from './engine.ts';
 import { answer } from './mcp.ts';
 
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
@@ -47,10 +47,18 @@ export function createApp(engine: Engine, allow = limiter(120)): (request: Reque
       if (name === 'claim') return json(engine.check(input), 200, cache);
       const since = text('changedSince');
       if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) return problem(400, 'Write changedSince as YYYY-MM-DD.');
-      return json(engine.find(input, since ? { changedSince: since } : {}), 200, cache);
+      const role = text('role');
+      const freshness = text('freshness');
+      if (role && !['builder', 'buyer', 'security'].includes(role)) return problem(400, 'Use builder, buyer or security as the role.');
+      if (freshness && !/^\d{4}-\d{2}-\d{2}$/.test(freshness)) return problem(400, 'Write freshness as YYYY-MM-DD: only pages edited since that day.');
+      return json({ ...engine.find(input, since ? { changedSince: since } : {}), links: engine.links(input, { ...(role ? { role: role as Role } : {}), ...(freshness ? { freshness } : {}) }) }, 200, cache);
+    }
+    if (path === '/api/inspect') {
+      const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));
+      return page ? json(page, 200, cache) : problem(404, 'That page is not one of the docs we read.');
     }
     if (path === '/api/open') {
-      const found = engine.open(text('id'));
+      const found = engine.open(text('slice_id') || text('id'));
       return found ? json(found, 200, cache) : problem(404, 'No line has that id. Ids change when a page changes, so search again.');
     }
     if (path === '/api/about') return json({ ...engine.stats, sources: engine.sources, recent: engine.recent() }, 200, cache);

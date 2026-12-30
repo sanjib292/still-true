@@ -14,6 +14,16 @@ test('the front page example works on the real index', async () => {
   assert.match(body.answer.line, /64 MiB/);
   assert.match(body.answer.proof.file, /^https:\/\/github\.com\/cloudflare\/cloudflare-docs\/blob\//);
 });
+test('find, inspect and open work as three calls', async () => {
+  const found = (await get('/api/find?q=what+is+the+memory+limit+of+a+Worker&role=builder')).body;
+  assert.ok(found.links.length > 1 && found.links.every((link: any) => link.url && link.slice_id && link.reason && link.trust <= 1));
+  const page = (await get(`/api/inspect?query=memory&url=${encodeURIComponent('https://developers.cloudflare.com/workers/platform/limits')}`)).body;
+  assert.ok(page.outline.length > 5 && page.warnings.length);
+  assert.ok(JSON.stringify(page).length < 12_000);
+  const part = (await get(`/api/open?slice_id=${found.links[0].slice_id}&url=${encodeURIComponent(found.links[0].url)}`)).body;
+  assert.ok(part.lines.some((line: any) => line.asked) && part.lines.length <= 7);
+  assert.equal((await get('/api/inspect?url=http://127.0.0.1/')).status, 404);
+});
 test('bad requests are explained', async () => {
   assert.equal((await get('/api/check')).status, 400);
   assert.equal((await get(`/api/find?q=${'a'.repeat(401)}`)).status, 400);
@@ -25,7 +35,7 @@ test('an agent can list and call the tools', async () => {
   const hello = await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
   assert.equal(hello.result.protocolVersion, '2025-06-18');
   const list = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.deepEqual(list.result.tools.map((tool: { name: string }) => tool.name), ['find', 'check', 'open']);
+  assert.deepEqual(list.result.tools.map((tool: { name: string }) => tool.name), ['find', 'check', 'inspect', 'open']);
   const said = await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'check', arguments: { claim: 'Supabase Edge Functions have a memory limit of 150 MB' } } });
   assert.match(said.result.content[0].text, /^WAS TRUE, NOT NOW[\s\S]*256MB/);
   const reply = await app(new Request('http://x/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }));

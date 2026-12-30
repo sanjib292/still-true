@@ -1,11 +1,11 @@
-import type { Engine } from './engine.ts';
+import type { Engine, Role } from './engine.ts';
 import { sayChecked, sayFound } from './speak.ts';
 
 const TOOLS = [
   {
     name: 'find',
     description: 'Look up one fact in the current developer docs. Returns the exact line, its page and the day it changed, or says plainly that it is not there. Covers {sources}.',
-    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'One question, with the product and the setting named.' }, changed_since: { type: 'string', description: 'Only lines that changed on or after this day, as YYYY-MM-DD.' } }, required: ['query'] },
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'One question, with the product and the setting named.' }, role: { type: 'string', enum: ['builder', 'buyer', 'security'], description: 'Who is asking, to rank the other pages.' }, freshness: { type: 'string', description: 'Only list other pages edited since this day, as YYYY-MM-DD.' }, changed_since: { type: 'string', description: 'Only lines that changed on or after this day, as YYYY-MM-DD.' } }, required: ['query'] },
   },
   {
     name: 'check',
@@ -13,9 +13,14 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { claim: { type: 'string', description: 'One statement with its figure, such as "The default image loader fetches source images up to 300 MB".' } }, required: ['claim'] },
   },
   {
+    name: 'inspect',
+    description: 'See what a docs page holds and what to watch for, without reading the page.',
+    inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'The address of a docs page.' }, query: { type: 'string', description: 'What you hope to find on it.' } }, required: ['url'] },
+  },
+  {
     name: 'open',
-    description: 'Show a found line with the lines around it.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The line id that find returned.' } }, required: ['id'] },
+    description: 'Show one line with the lines around it.',
+    inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'The page it is on.' }, slice_id: { type: 'string', description: 'The line id that find or inspect returned.' } }, required: ['slice_id'] },
   },
 ];
 
@@ -48,11 +53,19 @@ export function answer(engine: Engine, message: Call): object | null {
         const since = text('changed_since');
         if (!text('query')) return say('Give a query.', true);
         if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) return say('Write changed_since as YYYY-MM-DD.', true);
-        return say(sayFound(engine.find(text('query'), since ? { changedSince: since } : {})));
+        const role = text('role');
+        const freshness = text('freshness');
+        if (freshness && !/^\d{4}-\d{2}-\d{2}$/.test(freshness)) return say('Write freshness as YYYY-MM-DD.', true);
+        const links = engine.links(text('query'), { ...(['builder', 'buyer', 'security'].includes(role) ? { role: role as Role } : {}), ...(freshness ? { freshness } : {}) }, 3);
+        return say(`${sayFound(engine.find(text('query'), since ? { changedSince: since } : {}))}${links.length ? `\nOther pages:\n${links.map((link) => `${link.url} (${link.date ? `edited ${link.date}` : 'not edited since 2025 began'}, trust ${link.trust}). ${link.reason}`).join('\n')}` : ''}`);
       }
       if (params['name'] === 'check') return text('claim') ? say(sayChecked(engine.check(text('claim')))) : say('Give a claim.', true);
+      if (params['name'] === 'inspect') {
+        const page = engine.inspect(text('url'), text('query'));
+        return page ? say([`${page.title}: ${page.url}`, ...page.warnings.map((warning) => `Watch out: ${warning}`), page.best ? `Best line: "${page.best.line.replace(/"/g, "'")}" (${page.best.slice_id})` : '', 'Sections:', ...page.outline.slice(0, 40).map((part) => `${part.slice_id} ${part.heading} (${part.lines} lines)`)].filter(Boolean).join('\n')) : say('That page is not one of the docs this engine reads.', true);
+      }
       if (params['name'] === 'open') {
-        const found = engine.open(text('id'));
+        const found = engine.open(text('slice_id') || text('id'));
         return found ? say(`${found.url}\n${found.lines.map((line) => `${line.asked ? '>' : ' '} ${line.line}: "${line.text.replace(/"/g, "'")}"`).join('\n')}`) : say('No line has that id. Ids change when a page changes, so run find again.', true);
       }
       return fail(-32602, 'There is no tool with that name.');

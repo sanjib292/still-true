@@ -26,6 +26,7 @@
       <textarea id="statement" name="statement" rows="1" maxlength="1200" spellcheck="false" required>A Worker on the paid plan can be up to 10 MB. Supabase Edge Functions have a memory limit of 150 MB. Docker compose stop waits 10 seconds by default.</textarea>
       <button type="button" id="marked" class="marked" hidden aria-label="Edit the statement"></button>
     </div>
+    <p id="reads" class="reads">Checks against public developer docs, with every edit since January 2025.</p>
     <div class="act">
       <button type="submit" id="go">Check it</button>
       <p class="tries">Try <span id="tries"></span></p>
@@ -42,7 +43,7 @@
 
   <section id="agents" class="agents" aria-labelledby="agents-title">
     <h2 id="agents-title">Use it in your agent</h2>
-    <p>It speaks MCP, so Claude Code, Cursor and others can call it. Your agent gets three tools: <b>check</b> a statement, <b>find</b> a line, <b>open</b> the lines around it. No account needed.</p>
+    <p>It speaks MCP, so Claude Code, Cursor and others can call it. Your agent gets four tools: <b>check</b> a statement, <b>find</b> a line, <b>inspect</b> a page without reading it, <b>open</b> one part. No account needed.</p>
     <div class="command"><code id="command"></code><button type="button" id="copy">Copy</button></div>
     <p>Then add one line to your project’s instructions: “Before you state a limit, default, price or version, check it with still-true.”</p>
   </section>

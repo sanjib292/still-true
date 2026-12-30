@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { Engine, gives, wanted } from '../src/engine.ts';
+import { edits } from '../src/git.ts';
 import { dateLines } from '../src/history.ts';
 import { parse } from '../src/markdown.ts';
 import { sameValue, values, words } from '../src/text.ts';
@@ -70,4 +75,30 @@ test('a reworded sentence keeps its date', () => {
   ]);
   assert.equal(dated.lines[0]?.since, null);
   assert.equal(dated.lines[0]?.past.length, 0);
+});
+test('a line that moved or was only reformatted keeps its date', () => {
+  const dated = dateLines([
+    { commit: 'a', date: '2025-01-01', source: '## One\n\nA kettle holds 2 GB.\n\n## Two\n\nOther text here.', first: true },
+    { commit: 'b', date: '2026-01-01', source: '## One\n\nOther text here.\n\n## Two\n\nA **kettle** holds `2 GB`.', first: false },
+  ]);
+  const line = dated.lines.find((entry) => entry.text.includes('2 GB'));
+  assert.equal(line?.since, null);
+  assert.equal(line?.past.length, 0);
+  assert.equal(dated.gone.length, 0);
+});
+test('a page that moves to another folder keeps its history', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'still-true-'));
+  const run = (...args: string[]): void => { execFileSync('git', args, { cwd: folder, stdio: 'ignore' }); };
+  const save = (day: string): void => { run('add', '-A'); execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-m', day], { cwd: folder, stdio: 'ignore', env: { ...process.env, GIT_COMMITTER_DATE: `${day}T10:00:00Z` } }); };
+  const body = `# Kettle\n\n${'Plain words about the kettle go here.\n\n'.repeat(12)}`;
+  run('init', '-b', 'main');
+  mkdirSync(join(folder, 'docs/a'), { recursive: true });
+  writeFileSync(join(folder, 'docs/a/kettle.md'), `${body}It holds 2 GB.\n`);
+  save('2025-02-01');
+  mkdirSync(join(folder, 'docs/b'));
+  renameSync(join(folder, 'docs/a/kettle.md'), join(folder, 'docs/b/kettle.md'));
+  save('2025-03-01');
+  const trail = edits(folder, ['docs/']);
+  assert.deepEqual(trail.map((edit) => [edit.from, edit.path]), [['docs/a/kettle.md', 'docs/a/kettle.md'], ['docs/a/kettle.md', 'docs/b/kettle.md']]);
+  rmSync(folder, { recursive: true });
 });

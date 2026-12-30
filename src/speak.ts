@@ -26,6 +26,7 @@ export function sayChecked(result: Checked): string {
     result.answer ? `Now: ${quote(result.answer.line)}\n${source(result.answer)}` : '',
     result.stillSays ? `But this still says: ${quote(result.stillSays.line)}\n${source(result.stillSays)}` : '',
     result.was && !result.answer ? `Page: ${result.was.url}` : '',
+    result.closest ? `Closest line: ${quote(result.closest.line)}\n${result.closest.url}` : '',
     result.verdict === 'not_found' ? 'Do not repeat the statement as a fact.' : '',
   ].filter(Boolean).join('\n');
 }

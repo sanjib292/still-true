@@ -57,6 +57,7 @@ ins, .mark { text-decoration: none; background: var(--marker); color: var(--on-m
 @keyframes strike { from { right: 100%; } }
 @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
+.reads { color: var(--soft); margin: 22px 0 0; max-width: 72ch; }
 .act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 28px; }
 button { font: inherit; cursor: pointer; }
 #go, #copy { border: 0; background: var(--ink); color: var(--room); font-weight: 700; padding: 13px 26px; border-radius: 8px; min-height: 48px; }
