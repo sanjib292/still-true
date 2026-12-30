@@ -47,7 +47,7 @@ export interface Live {
   run?: { maker: string; services: number; skipped: string[]; calls: number; ms: number };
   /** Set when no service answered and this is an answer we saved earlier: the time it was given. */
   saved?: string;
-  /** Why the saved answer is shown: the page just opened, the credits are used up, or a service failed. */
+  /** Why the saved answer is shown: the page just opened, no search credits are free, or a service failed. */
   savedFor?: 'opening' | 'credits' | 'failure';
   /** The time is known to within a minute, not to the second: these came from a test run that kept no time of its own. */
   about?: boolean;
@@ -252,11 +252,11 @@ export function readRun(maker: Maker, run: ChainOutput | null, statement: string
   for (const call of run?.calls ?? []) {
     const mine = from(call.pages, call.job === 'docs' ? maker.sites : maker.news);
     const job = call.job === 'docs' ? whose : `${maker.name}’s announcements`;
-    const note = call.ok ? (mine.length ? `Read lines from ${mine.length} of its pages.` : 'It found no page there.') : call.status === 402 ? 'The credits for web search are used up.' : 'It did not answer.';
+    const note = call.ok ? (mine.length ? `Read lines from ${mine.length} of its pages.` : 'It found no page there.') : call.status === 402 ? 'No web search credits are free right now.' : 'It did not answer.';
     live.steps.push({ job, ok: call.ok, service: call.service, route: call.route, passed: run!.skipped, note, link: mine[0]?.url ?? null, tries: call.tries, ms: call.ms, at, old, covered: '' });
   }
   const docs = run?.calls.find((call) => call.job === 'docs');
-  if (!docs?.ok && !direct.length) return Object.assign(live, { verdict: 'unchecked', summary: docs?.status === 402 ? 'The credits for live web search are used up, so this isn’t checked.' : `No service could read ${whose} just now, so this isn’t checked.` });
+  if (!docs?.ok && !direct.length) return Object.assign(live, { verdict: 'unchecked', summary: docs?.status === 402 ? 'No web search credits are free right now, so this isn’t checked.' : `No service could read ${whose} just now, so this isn’t checked.` });
   const found = from(docs?.pages ?? [], maker.sites);
   const pages = [...found, ...from(run?.calls.find((call) => call.job === 'news')?.pages ?? [], [...maker.news, ...maker.sites])];
   let got = judgeMaker(maker, pages, statement);

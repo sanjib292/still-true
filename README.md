@@ -20,11 +20,11 @@ Produck is how Still True finds out what is true today. The code that reads a ma
 3. **Two questions at once.** It reads the maker's docs for the figure today, and its announcements for the day it changed.
 4. **Our rules decide, not the service.** Pages from anyone else are thrown away. Then [the same kind of rules as for our own docs](src/makerdocs.ts) look for a line that settles it. If none does, you get no verdict and the pages to read yourself.
 
-**And when the search is down?** Then our server reads the maker's own limits page directly. Many makers now publish those as plain text for agents, and we keep [a list for 20 of them](src/pages.ts). This isn't Produck's work, and the page says so each time. We built it after our own testing used up the free search credits, and it kept the site answering.
+**And when the search is down?** Then our server reads the maker's own limits page directly. Many makers now publish those as plain text for agents, and we keep [a list for 20 of them](src/pages.ts). This isn't Produck's work, and the page says so each time. We built it after our testing left no search credits free, and it kept the site answering.
 
 Both models we asked to write test statements believed that a Lambda function runs for at most 15 minutes. AWS raised that to 30 on 19 November 2026, and Still True told us.
 
-**How well it does.** Two models wrote [80 statements](exam/live.json) about other makers' products, half of them false, and we committed them before the first run. Our free credits for web search ran out during that run, so 26 were never read. The 54 that were read cover 18 makers, and with the later rules 12 of those got at least one answer. The other makers on the list were not part of this test.
+**How well it does.** Two models wrote [80 statements](exam/live.json) about other makers' products, half of them false, and we committed them before the first run. During that run the search began to answer `out_of_credits`, so 26 were never read. The 54 that were read cover 18 makers, and with the later rules 12 of those got at least one answer. The other makers on the list were not part of this test.
 
 | Of the 54 that were read | [First and only blind run](exam/live-first-run.txt) | Same pages, after later rules (not blind) |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Ask web search how large a paid Cloudflare Worker can be, and pages still say 10
 | --- | --- |
 | A service needs an account | Skips it, says so on the page, and takes the next one |
 | Busy (429, or a 403 from the service) or a fault (5xx) | Waits as long as it's told, up to 2.5 seconds, and tries once more |
-| Web search credits are used up, or the lines it found settle nothing | Reads the maker's own limits page directly if it's on our list, and says that this didn't go through Produck. If not, it says why there is no verdict |
+| No web search credits are free, or the lines it found settle nothing | Reads the maker's own limits page directly if it's on our list, and says that this didn't go through Produck. If not, it says why there is no verdict |
 | No answer in 8 seconds, or 24 for a whole run | Tries once more, then the next service |
 | A refusal (other 4xx, or a wrong key) | Doesn't try the same request again |
 | Every service fails | Uses its last good answer from that day, marked with the time, or says "not checked" |
@@ -157,7 +157,7 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 - 35 of 200 current figures were not confirmed. It leans towards doubt.
 - Other products are recognised from a list of names we wrote by hand. A name that isn't on it can still be matched to the wrong page.
 - "Still repeating" means the page gives the old figure and never the new one, in the text the search service returned. Read the page before you blame it.
-- Web search through Produck costs credits. When they are used up, it can only read the limits pages on our list, so it answers less and can't tell when a figure changed. Releases and security holes still work.
+- Web search through Produck costs credits. When none are free, it can only read the limits pages on our list, so it answers less and can't tell when a figure changed. Releases and security holes still work.
 - Live checks have a daily cap, so visitors can't use up the credits. On serverless hosting each running copy counts for itself, so the real total can be higher than the number we set.
 - GitHub limits calls without an account, and that limit is shared. When it is used up you see "not checked", or the last good answer with its time.
 

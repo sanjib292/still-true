@@ -140,7 +140,7 @@ function markUp(item) {
 const IST = 'Asia/Kolkata';
 const clock = (iso) => `${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: IST })} IST`;
 const moment = (iso, about) => `${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: IST })}, ${about ? 'about ' : ''}${clock(iso)}`;
-const WHY = { opening: 'Saved, so that opening this page uses no search credits.', credits: 'Not live. The free credits for web search are used up, so this is a saved answer.', failure: 'Not live. A service didn’t answer just now, so this is a saved answer.' };
+const WHY = { opening: 'Saved, so that opening this page uses no search credits.', credits: 'Not live. No web search credits are free right now, so this is a saved answer.', failure: 'Not live. A service didn’t answer just now, so this is a saved answer.' };
 const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
 /** Which live services were asked, what each said, and which ones failed. */
 function asked(item) {
@@ -155,7 +155,7 @@ function asked(item) {
     run?.services ? el('p', { className: 'run' }, `One run on Produck’s router looked at ${run.services} services, skipped ${run.skipped.length} and made ${run.calls} calls in ${(run.ms / 1000).toFixed(1)} seconds.`) : null,
     el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok || step.covered ? '' : 'broken' },
       el('span', { className: 'who' }, step.service || 'No answer'),
-      step.covered && /credits/.test(step.note) ? el('span', {}, `The free credits for web search are used up, so ${step.covered} was read instead.`) : step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
+      step.covered && /credits/.test(step.note) ? el('span', {}, `No web search credits are free right now, so ${step.covered} was read instead.`) : step.covered ? el('span', {}, `Busy or down after ${step.tries > 1 ? 'two tries' : 'one try'}, so ${step.covered} was asked instead.`) : el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
         el('span', { className: 'how' }, step.ok ? (step.old ? `${item.live.saved ? 'Saved answer' : 'The service is busy, so this is its answer'} from ${moment(step.at, item.live.about)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.direct ? 'Read directly, not through Produck.' : step.service === 'npm' ? 'Asked directly, not through Produck.' : how(step)}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
     item.live.saved || steps.some((step) => !step.ok && !step.covered) ? again(item) : null);
 }

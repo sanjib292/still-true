@@ -1,5 +1,5 @@
 The 80 statements in live.json, checked against their makers' own sites through Produck on 31 December 2026.
-Each was looked up once. In 26 of the 80 the credits for web search had run out, so nothing was read.
+Each was looked up once. In 26 of the 80 the search answered out_of_credits, so nothing was read.
 
 First run   19 right, 2 wrong, 33 without a verdict, 26 not read
 Later rules 34 right, 0 wrong, 20 without a verdict, 26 not read
