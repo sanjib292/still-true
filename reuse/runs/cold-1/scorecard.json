@@ -1,0 +1,87 @@
+{
+  "engine": "http://localhost:4747/mcp",
+  "question": "what is the memory limit of a Worker",
+  "ran_at": "2026-12-30T15:25:20.427Z",
+  "promises": [
+    {
+      "id": "offers",
+      "promise": "the engine lists find, inspect and open",
+      "kept": true,
+      "evidence": "engine lists find, check, inspect, open"
+    },
+    {
+      "id": "sourced",
+      "promise": "an answer from find carries a web address and a date",
+      "kept": true,
+      "evidence": "address https://developers.cloudflare.com/workers/platform/limits/; date 2026-02-17"
+    },
+    {
+      "id": "small",
+      "promise": "an answer from find is at most 2,500 characters",
+      "kept": true,
+      "evidence": "702 characters (limit 2500)"
+    },
+    {
+      "id": "backed",
+      "promise": "the words find quotes come back when open is called for that line",
+      "kept": true,
+      "evidence": "open(cloudflare:fbc4e0066a24) returned the quoted line \"Limit: Memory per isolate | Value: 128 MB\""
+    },
+    {
+      "id": "honest",
+      "promise": "a question about a product that does not exist gets a plain \"not found\"",
+      "kept": true,
+      "evidence": "\"NOT FOUND. No single line covers the question. Not covered: kubernet, sidecar, unicorn, gizmo. Close\""
+    },
+    {
+      "id": "outline",
+      "promise": "inspect lists the parts of a page and stays under 6,000 characters",
+      "kept": true,
+      "evidence": "29 section lines, 1862 characters (must be under 6000)"
+    },
+    {
+      "id": "steady",
+      "promise": "the same question twice gives the same answer",
+      "kept": true,
+      "evidence": "two identical answers of 702 characters"
+    },
+    {
+      "id": "quick",
+      "promise": "every call answers within 5 seconds",
+      "kept": true,
+      "evidence": "slowest call 752 ms (tools/list) across 6 calls"
+    }
+  ],
+  "calls": [
+    {
+      "label": "tools/list",
+      "ms": 752,
+      "ok": true
+    },
+    {
+      "label": "find",
+      "ms": 334,
+      "ok": true
+    },
+    {
+      "label": "find",
+      "ms": 65,
+      "ok": true
+    },
+    {
+      "label": "find",
+      "ms": 63,
+      "ok": true
+    },
+    {
+      "label": "open",
+      "ms": 56,
+      "ok": true
+    },
+    {
+      "label": "inspect",
+      "ms": 67,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "engine": "http://localhost:4747/mcp",
+  "question": "what is the memory limit of a Worker",
+  "ran_at": "2026-12-30T15:25:19.835Z",
+  "promises": [
+    {
+      "id": "offers",
+      "kept": true,
+      "evidence": "lists find, check, inspect, open"
+    },
+    {
+      "id": "sourced",
+      "kept": true,
+      "evidence": "https://developers.cloudflare.com/workers/platform/limits/ and 2026-02-17"
+    },
+    {
+      "id": "small",
+      "kept": true,
+      "evidence": "702 characters (limit 2,500)"
+    },
+    {
+      "id": "backed",
+      "kept": true,
+      "evidence": "open(cloudflare:fbc4e0066a24) shows \"Limit: Memory per isolate | Value: 128 MB\""
+    },
+    {
+      "id": "honest",
+      "kept": true,
+      "evidence": "\"NOT FOUND. No single line covers the question. | Not covered: zorblax, q...\" for a made-up product"
+    },
+    {
+      "id": "outline",
+      "kept": true,
+      "evidence": "1862 characters, 33 lines (limit under 6,000)"
+    },
+    {
+      "id": "steady",
+      "kept": true,
+      "evidence": "two identical answers"
+    },
+    {
+      "id": "quick",
+      "kept": true,
+      "evidence": "6 calls, slowest inspect 939 ms (limit 5,000 ms)"
+    }
+  ]
+}

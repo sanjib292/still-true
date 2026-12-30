@@ -22,7 +22,7 @@ The code is short: [the router](src/router.ts), [the jobs](src/checker.ts), and 
 
 ## In the build: a workflow other teams can reuse
 
-The recorded job builds a test for **any** search engine for agents that speaks MCP. It checks eight promises, such as "the words it quotes are really on the page" and "a made up product gets a plain not found". It first proves itself on nine pretend engines, eight of them broken on purpose. Nothing in it depends on our engine.
+The recorded job builds a test for **any** search engine for agents that speaks MCP. It checks eight promises, such as "the words it quotes are really on the page" and "a made up product gets a plain not found". It first proves itself on pretend engines: good ones that must pass, and eight that each break one promise. Nothing in it depends on our engine.
 
 SAVE_STATUS
 
