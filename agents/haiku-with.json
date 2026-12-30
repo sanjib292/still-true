@@ -1,20 +1,20 @@
 {
   "model": "claude-haiku-5-5",
   "how": "with",
-  "right": 13,
+  "right": 16,
   "old": 0,
-  "wrong": 1,
-  "unknown": 2,
+  "wrong": 0,
+  "unknown": 0,
   "of": 16,
-  "turns": 17,
-  "seconds": 12,
-  "read": 16427,
+  "turns": 22,
+  "seconds": 15,
+  "read": 71283,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "unknown",
+      "answer": "64 MiB uncompressed",
       "now": "64 MiB",
-      "result": "unknown"
+      "result": "right"
     },
     {
       "question": "What is the memory limit of a Supabase Edge Function?",
@@ -42,21 +42,21 @@
     },
     {
       "question": "What is the default of Turbopack's maxMergeChunkSize?",
-      "answer": "80000 bytes",
+      "answer": "80000",
       "now": "80000",
       "result": "right"
     },
     {
       "question": "When does the default cacheLife profile in Next.js expire?",
-      "answer": "never",
+      "answer": "Never expires",
       "now": "never",
       "result": "right"
     },
     {
       "question": "What is the default of Turbopack's minChunkSize?",
-      "answer": "8 KB",
+      "answer": "20000",
       "now": "20000",
-      "result": "wrong"
+      "result": "right"
     },
     {
       "question": "After how many seconds does a 'use cache' function time out during the Next.js build?",
@@ -66,9 +66,9 @@
     },
     {
       "question": "How large can a Supabase gp3 disk be?",
-      "answer": "unknown",
+      "answer": "64 TB",
       "now": "64 TB",
-      "result": "unknown"
+      "result": "right"
     },
     {
       "question": "What is the highest throughput of a Supabase gp3 disk?",
@@ -90,7 +90,7 @@
     },
     {
       "question": "How much state can one unique Cloudflare Agent store?",
-      "answer": "10 GB on Workers Paid",
+      "answer": "10 GB",
       "now": "10 GB",
       "result": "right"
     },

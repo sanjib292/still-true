@@ -6,9 +6,9 @@
   "wrong": 0,
   "unknown": 0,
   "of": 16,
-  "turns": 21,
-  "seconds": 12,
-  "read": 32535,
+  "turns": 18,
+  "seconds": 17,
+  "read": 31035,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
@@ -24,7 +24,7 @@
     },
     {
       "question": "How many subrequests per request does the Workers paid plan allow?",
-      "answer": "10,000 by default (configurable to 10M)",
+      "answer": "10,000",
       "now": "10,000",
       "result": "right"
     },
@@ -48,7 +48,7 @@
     },
     {
       "question": "When does the default cacheLife profile in Next.js expire?",
-      "answer": "Never",
+      "answer": "Never expires",
       "now": "never",
       "result": "right"
     },

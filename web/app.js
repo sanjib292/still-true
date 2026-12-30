@@ -227,6 +227,8 @@ function showFind(data) {
   return [el('p', { className: 'verdict' }, answer.was[0] ? `This is today’s line. The docs changed it on ${day(answer.was[0].until)}.` : 'This is today’s line.'), el('ul', { className: 'dated' }, ...items), reading(data.size, data.pageSize)];
 }
 function nothing(data) {
+  if (/don’t speak for/.test(data.summary ?? '')) return el('p', { className: 'help' }, `We read the docs of Cloudflare, Docker, Next.js, React and Supabase. For ${data.missing[0]}, check its own docs.`);
+  if (/doesn’t name the product/.test(data.summary ?? '')) return el('p', { className: 'help' }, data.summary);
   return el('div', {},
     el('p', { className: 'help' }, data.missing?.length ? `No single line covers: ${data.missing.join(', ')}.` : 'Nothing close enough turned up.'),
     el('p', { className: 'help' }, 'Name the product and the setting, such as “Workers memory limit”. If you did, the docs we read may not say it.'),

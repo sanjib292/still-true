@@ -2,7 +2,7 @@
 
 **Your coding agent learned the docs a year ago. Still True tells it what has changed since.**
 
-Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If it can't be checked, it says so.
+Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If our docs don't speak for something, you get no verdict instead of a guess.
 
 ![Four sentences checked, three corrected](docs/still-true.png)
 
@@ -13,9 +13,23 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 | | |
 | --- | --- |
-| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes twice as long and reads 5 times more. [Three models, every answer](agents/README.md) |
-| **199 of 200** | old figures caught, using real edits from the docs' own history. Looking for the figure on the right page, the obvious way to check, lets 28 of the 200 through. Still True let 1 through. |
-| **0** | old or wrong figures passed as true in a 41 statement exam. 24 of those were set aside before the first run: 20 right first time, and [the four misses are published](exam/held-first-run.txt). |
+| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes about one and a half times as long and reads 5 times more. [Three models, every answer](agents/README.md) |
+| **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 181 and gave no verdict on 13. Looking for the figure on the right page, the obvious way to check, passes 28. |
+| **120 of 120** | trick statements about other products left without a verdict. Two other models wrote them after the code was fixed, and they were run once. |
+
+## What a reviewer broke, and what we changed
+
+On 30 December a reviewer typed facts about other products and got confident wrong verdicts. "An S3 object can be up to 5 TB" was marked wrong because of a Cloudflare page about a copy tool. We wrote down [the score before the fix](exam/outside-before.txt), then changed three rules: no verdict on products these docs don't speak for, no "no" unless the statement names the product, and a removed line is not a correction.
+
+| Statements our docs don't speak for | Before | After |
+| --- | --- | --- |
+| Our own 80, used while fixing it or written beside it | 65 left alone | 80 |
+| First blind set of 120, written by two models | 97 | [107 on its only blind run](exam/strangers-first-run.txt), 112 after one more rule |
+| Second blind set of 120, 10 of them repeats | not run | [120 on its only run](exam/strangers-second-run.txt) |
+
+The 8 still judged in the first blind set are true facts called true. For 7 the quoted line says so, such as the 63 character limit of a DNS label. For one, that a 503 means the service is unavailable, it only mentions the code.
+
+The price is more doubt: 176 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt) and 21 are now.
 
 ## A real example
 
@@ -61,11 +75,12 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-40 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+44 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
 node exam/replay.ts 200 2026
+node exam/outside.ts opus2
 ```
 
 `npm run fetch && npm run index` reads the docs again. `npm run build` makes a deploy package and uploads nothing.
@@ -84,7 +99,8 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 - It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
 - It compares figures, not meaning. A statement without a number gets the closest line and no verdict.
 - It dates a change by the day the docs were edited, not the day the product changed.
-- 13 of 200 current figures were not confirmed. It leans towards doubt.
+- 24 of 200 current figures were not confirmed. It leans towards doubt.
+- Other products are recognised from a list of names we wrote by hand. A name that isn't on it can still be matched to the wrong page.
 - "Still repeating" means the page gives the old figure and never the new one, in the text the search service returned. Read the page before you blame it.
 - GitHub limits calls without an account, and that limit is shared. When it is used up you see "not checked", or the last good answer with its time.
 
