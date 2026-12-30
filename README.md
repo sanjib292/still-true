@@ -1,0 +1,88 @@
+# Still True
+
+**Your coding agent learned the docs a year ago. Still True tells it what has changed since.**
+
+Paste what an agent just told you. Every sentence is checked, wrong figures are corrected in place, and each correction comes with the line, the date and a link. If it can't be checked, it says so.
+
+![Four sentences checked, three corrected](docs/still-true.png)
+
+**Live demo:** LIVE_LINK
+**Video:** VIDEO_LINK
+
+## Three numbers
+
+| | |
+| --- | --- |
+| **199 of 200** | old figures caught, using real edits from the docs' own history. Looking for the figure on the right page, the obvious way to check, lets 28 of the 200 through. Still True let 1 through. |
+| **0** | old or wrong figures passed as true in a 41 question exam. 24 of those were written and set aside before the first run: 20 right first time, and [the four misses are published](exam/held-first-run.txt). |
+| REUSE_NUMBER | REUSE_TEXT |
+
+## A real example
+
+Ask web search how large a paid Cloudflare Worker can be, and pages still say 10 MB. The docs changed that to 64 MiB on 4 September 2026. Still True shows both lines, the commit that changed it, and who is still repeating the old one.
+
+## How it works
+
+1. **Limits, defaults and prices** come from the docs' own history: 3,431 pages from Cloudflare, Docker, Next.js, React and Supabase, with every edit since January 2025. Each line knows when it arrived and what it replaced.
+2. **Latest releases and security holes** come from live services. For each job it searches Produck's router, skips services that need an account, picks a route it can fill in from what it knows, and calls it. Today that leads to GitHub for releases and OSV for security holes.
+3. **Who still repeats it.** For every corrected figure it searches the live web, through Tavily or Exa, and names the pages that still give the old one.
+4. **When a service fails** it tries once more, then the next service. If nothing answers, the verdict is "not checked", never "safe". For well known packages, the npm registry is asked directly as a backup, and the page says so.
+
+No AI model decides what is true. The rules are in the code: [the docs check](src/engine.ts), [the live check](src/checker.ts), [the router](src/router.ts).
+
+## Give it to your agent
+
+It speaks MCP and needs no account.
+
+```bash
+claude mcp add --transport http still-true LIVE_LINK/mcp
+```
+
+| Tool | What it does |
+| --- | --- |
+| `check` | Is this statement still true? What is true now? |
+| `find` | The one line that answers a question |
+| `inspect` | What is on a page, without reading it |
+| `open` | One part of a page |
+
+A typical answer is under 100 tokens. The page it came from is often several thousand.
+
+## Run it yourself
+
+You need Node 22.18 or newer. It has no runtime packages.
+
+```bash
+npm start
+```
+
+Open http://localhost:4747. The docs checks work straight away. For the live checks, get a free key from [Produck](https://agentic.tryproduck.com/quickstart) and start it with `PRODUCK_API_KEY` set.
+
+```bash
+npm ci && npm test
+```
+
+40 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+
+```bash
+node exam/run.ts held
+node exam/replay.ts 200 2026
+```
+
+`npm run fetch && npm run index` reads the docs again. `npm run build` makes a deploy package and uploads nothing.
+
+## Does the saved workflow help?
+
+REUSE_SECTION
+
+## What it can't do
+
+- It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
+- It compares figures, not meaning. A statement without a number gets the closest line and no verdict.
+- It dates a change by the day the docs were edited, not the day the product changed.
+- 13 of 200 current figures were not confirmed. It leans towards doubt.
+- "Still repeating" means the page gives the old figure and never the new one, in the text the search service returned. Read the page before you blame it.
+- GitHub limits calls without an account, and that limit is shared. When it is used up you see "not checked", or the last good answer with its time.
+
+## Credits
+
+Built for the Quackathon, December 2026. [How it was built with Produck](PRODUCK.md). Code under the [MIT licence](LICENSE); [whose words are in the data](NOTICE.md).

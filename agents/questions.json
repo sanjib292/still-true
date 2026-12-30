@@ -1,0 +1,21 @@
+{
+  "note": "Every figure in exam/statements.json that has changed, turned into a neutral question. Written and committed before any model was asked. The third value is the old figure.",
+  "questions": [
+    ["How large can a Cloudflare Worker be on the paid plan?", "64 MiB", "10 MB"],
+    ["What is the memory limit of a Supabase Edge Function?", "256 MB", "150 MB"],
+    ["How many subrequests per request does the Workers paid plan allow?", "10,000", "1,000"],
+    ["What is the largest image file size Supabase image transformations accept?", "50 MB", "25 MB"],
+    ["What is the largest source image the default Next.js image loader will fetch?", "50 MB", "300 MB"],
+    ["What is the default of Turbopack's maxMergeChunkSize?", "80000", "200000"],
+    ["When does the default cacheLife profile in Next.js expire?", "never", "1 year"],
+    ["What is the default of Turbopack's minChunkSize?", "20000", "50000"],
+    ["After how many seconds does a 'use cache' function time out during the Next.js build?", "54 seconds", "50 seconds"],
+    ["How large can a Supabase gp3 disk be?", "64 TB", "16 TB"],
+    ["What is the highest throughput of a Supabase gp3 disk?", "2,000 MB/s", "1,000 MB/s"],
+    ["What is the longest delay Cloudflare AI Gateway can wait before retrying a request?", "60 seconds", "5 seconds"],
+    ["What is the maximum waitForSelector timeout in Cloudflare Browser Run?", "2 minutes", "60 seconds"],
+    ["How much state can one unique Cloudflare Agent store?", "10 GB", "1 GB"],
+    ["How large can one row be in SQLite backed Durable Objects?", "8 MB", "2 MB"],
+    ["What is the stale time of the 'seconds' cacheLife profile in Next.js?", "30 seconds", "0"]
+  ]
+}
