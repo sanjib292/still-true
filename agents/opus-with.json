@@ -6,13 +6,13 @@
   "wrong": 0,
   "unknown": 0,
   "of": 16,
-  "turns": 24,
-  "seconds": 21,
-  "read": 51568,
+  "turns": 22,
+  "seconds": 19,
+  "read": 34405,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "64 MiB (uncompressed)",
+      "answer": "64 MiB",
       "now": "64 MiB",
       "result": "right"
     },

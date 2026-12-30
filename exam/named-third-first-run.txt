@@ -1,0 +1,95 @@
+
+STILL_TRUE  Cloudflare Workers on the free plan are limited to 100,000 requests per day.
+   now: Feature: Requests | Workers Free: 100,000/day | Workers Paid: No limit
+   https://developers.cloudflare.com/workers/platform/limits/
+
+STILL_TRUE  Cloudflare Workers KV accepts values of up to 25 MiB per key.
+   now: Feature: Value size | Free: 25 MiB | Paid: 25 MiB
+   https://developers.cloudflare.com/kv/platform/limits/
+- not_found Cloudflare R2 charges $0.09 per GB for egress to the internet.
+
+STILL_TRUE  Cloudflare Workers on the free plan get 50 ms of CPU time per request.
+   now: Feature: CPU time (HTTP requests) | Bundled plan limit: 50 ms
+   https://developers.cloudflare.com/workers/platform/limits/
+- not_found Cloudflare's proxy returns error 524 when an origin takes longer than 100 seconds to respond by default.
+
+STILL_TRUE  Cloudflare caps request bodies at 100 MB on the Pro plan.
+   now: Cloudflare Plan: Pro | Maximum request body size: 100 MB
+   https://developers.cloudflare.com/workers/platform/limits/
+- not_found Cloudflare D1 databases on the paid plan can grow to 50 GB each.
+
+STILL_TRUE  Cloudflare Queues messages can be as large as 128 KB.
+   now: Feature: Message size | Limit: 128 KB 1
+   https://developers.cloudflare.com/queues/platform/limits/
+
+STILL_TRUE  Cloudflare Pages allows 500 builds per month on the free plan.
+   now: Builds per month | Free: 500 | Pro: 5,000 | Business: 20,000
+   https://developers.cloudflare.com/pages/platform/limits/
+- not_found Cloudflare support engineers answer free plan tickets within 15 minutes on average.
+- not_found Docker waits 10 seconds after SIGTERM before killing a Linux container on docker stop.
+- not_found Docker gives containers 128 MB of shared memory at /dev/shm by default.
+- not_found Docker health checks run every 30 seconds unless you set an interval.
+- not_found Docker marks a container unhealthy after 5 consecutive failed health checks by default.
+
+STILL_TRUE  Docker Hub limits anonymous users to 100 pulls per 6 hours per IP address.
+   now: User type: Unauthenticated Users | Pull rate limit per 6 hours: 100 per IPv4 address or IPv6 /64 subnet
+   https://docs.docker.com/docker-hub/usage/pulls/
+
+STILL_TRUE  Docker Desktop requires a paid subscription for companies with more than 250 employees.
+   now: Commercial use of Docker Desktop in larger enterprises (more than 250 employees or more than $10 million USD in annual revenue) requires a paid subscription.
+   https://docs.docker.com/desktop/setup/install/linux/
+- not_found Docker images can have no more than 42 layers with the overlay2 driver.
+- not_found Docker's json-file logging driver rotates logs at 10 MB by default.
+- not_found Docker Personal accounts include 1 private repository on Docker Hub.
+- not_found Docker containers make developers 37% happier than virtual machines do.
+
+STILL_TRUE  Next.js Server Actions reject request bodies larger than 1 MB by default.
+   now: Body size limit. Action requests are capped at 1MB by default. Configure experimental.serverActions.bodySizeLimit when accepting larger payloads.
+   https://nextjs.org/docs/app/guides/server-actions
+- not_found Next.js 15 caches GET route handlers by default.
+- not_found Next.js serves optimized images at quality 75 unless told otherwise.
+
+SAYS_OTHERWISE  Next.js 14 requires Node.js 16.14 or later.
+   now: AI SDK 7 requires Node.js 22 or later.
+   https://nextjs.org/docs/app/guides/ai-models
+- not_found Next.js 15 sets the client router cache staleTime for dynamic pages to 30 seconds by default.
+
+STILL_TRUE  Next.js 16 uses Turbopack as the default bundler for production builds.
+   now: Turbopack is the default bundler for next dev and next build starting in Next.js 16.
+   https://nextjs.org/docs/app/guides/migrating/turbopack
+- not_found Next.js stops generating a static page after 60 seconds by default and retries it.
+- not_found Next.js middleware can only be defined in 1 file per project.
+- not_found Next.js limits dynamic routes to 1,000 paths returned from generateStaticParams.
+- not_found Next.js will drop support for the Pages Router in version 17.
+- not_found React 19 removed support for string refs.
+- not_found React 18 introduced automatic batching for updates inside promises and timeouts.
+- not_found React's useTransition hook returns an array with 3 items.
+- not_found React Strict Mode calls component functions 2 times in development.
+- not_found React's useDeferredValue applies a fixed delay of 200 milliseconds.
+- not_found React 19 lets you pass ref as a prop without forwardRef.
+- not_found React throws an error after 50 nested updates to stop infinite render loops.
+- not_found React 17 added the createRoot API for concurrent rendering.
+- not_found React's useActionState hook was called useFormState in the React 18 canary releases.
+- not_found React is used by exactly 81% of the Fortune 500.
+
+STILL_TRUE  Supabase pauses free plan projects after 7 days of inactivity.
+   now: Supabase pauses Free Plan projects that show low activity over a 7-day period to save server resources. This guide explains how pausing works, how to restore a paused project, and how to avo
+   https://supabase.com/docs/guides/platform/free-project-pausing
+- not_found Supabase allows 5 active projects on the free plan.
+- not_found Supabase includes 500 MB of database space on the free plan.
+- not_found Supabase Pro costs $25 per month before usage charges.
+
+STILL_TRUE  Supabase Auth access tokens expire after 24 hours by default.
+   now: expires_at (Expires in): a future Unix timestamp in seconds. After it passes, the database rejects new connections even if the access token is still valid. Connections that are already open 
+   https://supabase.com/docs/guides/platform/database-token-access/member-access-rules
+- not_found Supabase returns a maximum of 1,000 rows per API query by default.
+
+STILL_TRUE  Supabase limits free plan file uploads to 50 MB each.
+   now: Plan: Free | Max File Size Limit: 50 MB
+   https://supabase.com/docs/guides/storage/uploads/file-limits
+
+SAYS_OTHERWISE  Supabase keeps daily backups for 30 days on the Pro plan.
+   now: Pro Plan projects can access the last 7 days of daily backups.
+   https://supabase.com/docs/guides/platform/backups
+- not_found Supabase transaction mode pooling runs on port 6543.
+- not_found Supabase plans to move its headquarters to Lisbon in 2028.

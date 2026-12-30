@@ -6,9 +6,9 @@
   "wrong": 0,
   "unknown": 0,
   "of": 16,
-  "turns": 18,
-  "seconds": 17,
-  "read": 31035,
+  "turns": 19,
+  "seconds": 24,
+  "read": 31550,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
@@ -42,19 +42,19 @@
     },
     {
       "question": "What is the default of Turbopack's maxMergeChunkSize?",
-      "answer": "80000",
+      "answer": "80,000",
       "now": "80000",
       "result": "right"
     },
     {
       "question": "When does the default cacheLife profile in Next.js expire?",
-      "answer": "Never expires",
+      "answer": "Never",
       "now": "never",
       "result": "right"
     },
     {
       "question": "What is the default of Turbopack's minChunkSize?",
-      "answer": "20000",
+      "answer": "20,000",
       "now": "20000",
       "result": "right"
     },
@@ -84,7 +84,7 @@
     },
     {
       "question": "What is the maximum waitForSelector timeout in Cloudflare Browser Run?",
-      "answer": "2 minutes",
+      "answer": "2 min",
       "now": "2 minutes",
       "result": "right"
     },

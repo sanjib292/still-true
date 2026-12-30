@@ -1,7 +1,7 @@
 {
   "address": "http://localhost:4747/mcp",
   "question": "what is the memory limit of a Worker",
-  "tested_at": "2026-12-30T15:25:08.447Z",
+  "tested_at": "2026-12-30T16:05:09.397Z",
   "kept": 8,
   "of": 8,
   "promises": [
@@ -51,7 +51,7 @@
       "id": "quick",
       "promise": "every call answers within 5 seconds",
       "kept": true,
-      "evidence": "7 calls, slowest was find at 297 ms"
+      "evidence": "7 calls, slowest was find at 148 ms"
     }
   ]
 }

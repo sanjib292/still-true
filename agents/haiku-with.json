@@ -1,20 +1,20 @@
 {
   "model": "claude-haiku-5-5",
   "how": "with",
-  "right": 16,
+  "right": 14,
   "old": 0,
   "wrong": 0,
-  "unknown": 0,
+  "unknown": 2,
   "of": 16,
   "turns": 22,
-  "seconds": 15,
-  "read": 71283,
+  "seconds": 14,
+  "read": 52861,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "64 MiB uncompressed",
+      "answer": "unknown",
       "now": "64 MiB",
-      "result": "right"
+      "result": "unknown"
     },
     {
       "question": "What is the memory limit of a Supabase Edge Function?",
@@ -72,9 +72,9 @@
     },
     {
       "question": "What is the highest throughput of a Supabase gp3 disk?",
-      "answer": "2,000 MB/s",
+      "answer": "unknown",
       "now": "2,000 MB/s",
-      "result": "right"
+      "result": "unknown"
     },
     {
       "question": "What is the longest delay Cloudflare AI Gateway can wait before retrying a request?",

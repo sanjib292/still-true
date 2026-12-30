@@ -106,7 +106,7 @@ export function counted(text: string): string[] {
   return out;
 }
 
-const PLANS = /\b(free|hobby|pro|team|business|enterprise|paid|premium|personal)\b/gi;
+const PLANS = /\b(free|hobby|pro|team|business|enterprise|paid|premium|personal|bundled|unbound)\b/gi;
 const plans = (text: string): Set<string> => new Set((text.match(PLANS) ?? []).map((plan) => plan.toLowerCase()));
 /** False when both name a plan and the line is about another one. "Paid" covers every plan that isn't free. */
 export function samePlan(claim: string, line: string): boolean {

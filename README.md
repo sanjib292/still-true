@@ -13,7 +13,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 | | |
 | --- | --- |
-| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes about one and a half times as long and reads 5 times more. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
+| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes about 1.7 times as long and reads 7 times more. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
 | **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 181 and gave no verdict on 13. Looking for the figure on the right page, the obvious way to check, passes 28. |
 | **120 of 120** | trick statements about other products left without a verdict. Two other models wrote them after the code was fixed, and they were run once. |
 
@@ -24,10 +24,12 @@ On 30 December a reviewer typed facts about other products and got confident wro
 | Statements our docs don't speak for | Before | After |
 | --- | --- | --- |
 | Our own 80, used while fixing it or written beside it | 65 left alone | 80 |
-| First blind set of 120, written by two models | 97 | [107 on its only blind run](exam/strangers-first-run.txt), 112 after one more rule |
+| First blind set of 120, written by two models | 97 | [107 on its only blind run](exam/strangers-first-run.txt), 113 after the later rules |
 | Second blind set of 120, 10 of them repeats | not run | [120 on its only run](exam/strangers-second-run.txt) |
 
-The 8 still judged in the first blind set are true facts called true. For 7 the quoted line says so, such as the 63 character limit of a DNS label. For one, that a 503 means the service is unavailable, it only mentions the code.
+The 7 still judged in the first blind set are true facts called true, such as the 63 character limit of a DNS label.
+
+**Statements that do name our products** are harder. Two models wrote 140 in three sets. In the last set of 50, on its only blind run, it gave 15 verdicts: 2 passed a false figure as true, and 1 rightly said no but quoted the wrong line. One of those two is still wrong: a line about database tokens that offers 1 day as a choice. [Every set and every miss](exam/named.json).
 
 The price is more doubt: 176 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt) and 21 are now.
 
@@ -75,7 +77,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-44 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+47 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
@@ -97,6 +99,7 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 ## What it can't do
 
 - It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
+- It can be wrong. Read the line it quotes: that is why it always shows one.
 - It compares figures, not meaning. A statement without a number gets the closest line and no verdict.
 - It dates a change by the day the docs were edited, not the day the product changed.
 - 24 of 200 current figures were not confirmed. It leans towards doubt.

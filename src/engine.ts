@@ -216,9 +216,11 @@ export class Engine {
     // A "no" also needs nearly every word of the statement on that line or its headings, not only the rare ones.
     const topic = [...about].filter((term) => !named.has(term));
     const whole = (entry: { matched: Set<string> }): boolean => topic.filter((term) => entry.matched.has(term)).length >= (topic.length <= 3 ? topic.length : topic.length - Math.floor(topic.length / 4));
+    // "AI SDK 7 requires Node.js 22" is on a Next.js page, but it is about the AI SDK.
+    const stranger = (line: string): boolean => { const name = line.match(/^((?:[A-Z][\w.]*\s+){1,3})\d+(\.\d+)*\s+[a-z]/)?.[1]; return !!name && !words(name).some((word) => about.has(word)); };
     const near = (entry: { doc: Doc; covered: number; score: number; matched: Set<string> }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6 && same(entry);
     const kinds = new Set(facts.map((fact) => kindOf(fact)));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !namesYear(claim) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !stranger(text(entry.doc)) && !namesYear(claim) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
     // An example may set any figure. Only a line about the default can confirm a default.
     const defaults = (entry: { matched: Set<string> }): boolean => !about.has('default') || entry.matched.has('default');
     const stands = now.find((entry) => near(entry) && defaults(entry) && holds(text(entry.doc)));
