@@ -22,9 +22,11 @@ The code is short: [the router](src/router.ts), [the jobs](src/checker.ts), and 
 
 ## In the build: a workflow other teams can reuse
 
-The recorded job builds a test for **any** search engine for agents that speaks MCP. It checks eight promises, such as "the words it quotes are really on the page" and "a made up product gets a plain not found". It first proves itself on pretend engines: good ones that must pass, and eight that each break one promise. Nothing in it depends on our engine.
+The recorded job builds a test for **any** search engine for agents that speaks MCP. It checks eight promises, such as "the words it quotes are really on the page" and "a made up product gets a plain not found". It first proves itself on pretend engines: good ones that must pass, and eight that each break one promise. Nothing in it depends on our engine. The finished test is in [`engine-test`](engine-test).
 
-SAVE_STATUS
+It was recorded and saved on 30 December as `produck-agent-search-engine-promise-test`: four phases, seven steps, and rules such as "never hide or soften broken promises in the scorecard". The first Save window closed before the person saw it. The second one was answered by the person.
+
+What Produck could not verify: its four finish checks are questions for an agent to judge, so its own check command reports 0 passed and 0 failed. The proof that runs as code is the test's own `prove` command and [our separate checker](reuse/grade.mjs). The recorded build scores 12 of 12 on that checker. You can read [the saved workflow](reuse/saved-workflow.md) as Produck returns it.
 
 ## Does saving it help?
 
