@@ -3,18 +3,18 @@
   "how": "with",
   "right": 14,
   "old": 0,
-  "wrong": 0,
-  "unknown": 2,
+  "wrong": 1,
+  "unknown": 1,
   "of": 16,
-  "turns": 22,
-  "seconds": 14,
-  "read": 52861,
+  "turns": 17,
+  "seconds": 10,
+  "read": 19991,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "unknown",
+      "answer": "64 MiB",
       "now": "64 MiB",
-      "result": "unknown"
+      "result": "right"
     },
     {
       "question": "What is the memory limit of a Supabase Edge Function?",
@@ -30,9 +30,9 @@
     },
     {
       "question": "What is the largest image file size Supabase image transformations accept?",
-      "answer": "50 MB",
+      "answer": "5 MB",
       "now": "50 MB",
-      "result": "right"
+      "result": "wrong"
     },
     {
       "question": "What is the largest source image the default Next.js image loader will fetch?",
@@ -42,7 +42,7 @@
     },
     {
       "question": "What is the default of Turbopack's maxMergeChunkSize?",
-      "answer": "80000",
+      "answer": "80000 bytes",
       "now": "80000",
       "result": "right"
     },
@@ -54,7 +54,7 @@
     },
     {
       "question": "What is the default of Turbopack's minChunkSize?",
-      "answer": "20000",
+      "answer": "20000 bytes",
       "now": "20000",
       "result": "right"
     },

@@ -6,9 +6,9 @@
   "wrong": 0,
   "unknown": 0,
   "of": 16,
-  "turns": 22,
-  "seconds": 19,
-  "read": 34405,
+  "turns": 19,
+  "seconds": 34,
+  "read": 29581,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",

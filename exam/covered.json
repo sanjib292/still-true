@@ -1,0 +1,850 @@
+{
+  "note": "120 statements about our five products, 60 each by Claude Opus and Claude Sonnet, who had not seen our code. Half are false on purpose: another plan, another period, a minimum for a maximum, a denial. true and false are what the writers believed. firstVerdict and firstLine are from the only blind run, on commit c71e584. Two small rules were added afterwards.",
+  "rightAnswerWrongLine": [
+    "The Supabase Pro plan includes 50,000 monthly active users: rightly refused, from the row for SSO users",
+    "Next.js API Routes parse bodies of up to 4 MB by default: rightly refused, from a line about Server Actions",
+    "The Supabase Free plan includes 1 GB of file storage: rightly confirmed, from a row about logs"
+  ],
+  "statements": [
+    {
+      "say": "The Cloudflare Workers Free plan allows 100,000 requests per day.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Requests | Workers Free: 100,000/day | Workers Paid: No limit"
+    },
+    {
+      "say": "The Cloudflare Workers Free plan allows 30 seconds of CPU time per HTTP request.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Cloudflare Workers KV values can be at most 25 MiB in size.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Value size | Free: 25 MiB | Paid: 25 MiB"
+    },
+    {
+      "say": "The Cloudflare Workers KV Free plan allows 1,000 writes to different keys per minute.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "In Cloudflare Workers KV, 60 seconds is the maximum expiration TTL you can set on a key.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Each Cloudflare Workers isolate can use up to 128 MB of memory.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Limit: Memory per isolate | Value: 128 MB"
+    },
+    {
+      "say": "Cloudflare Workers KV keys can be at most 512 bytes long.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Key size | Free: 512 bytes | Paid: 512 bytes"
+    },
+    {
+      "say": "On the Cloudflare Workers Paid plan, CPU time per HTTP request cannot be raised above 30 seconds.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Cloudflare Pages Free plan allows 500 builds per month.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Builds per month | Free: 500 | Pro: 5,000 | Business: 20,000"
+    },
+    {
+      "say": "On the Cloudflare Pages Free plan, a single site can contain up to 100,000 files.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "Cloudflare Pages sites can contain up to 20,000 files on the Free plan."
+    },
+    {
+      "say": "Cloudflare Workers Cron Triggers cannot be scheduled as often as every 1 minute.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "A single Cloudflare Queues message can be at most 128 KB.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Message size | Limit: 128 KB 1"
+    },
+    {
+      "say": "Docker's --cpu-shares flag accepts a maximum value of 1024.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Option: --cpu-shares | Description: Set this flag to a value greater or less than the default of 1024 to increase or reduce the container's weight, and give it access to a greater or lesser proportion of the host machine's CPU cycles. This is only enforced when CPU cycles are constrained. When plenty of CPU cycles are available, all containers use as much CPU as they need. In that way, this is a soft limit. --cpu-shares doesn't prevent containers from being scheduled in Swarm mode. It prioritizes container CPU resources for the available CPU cycles. It doesn't guarantee or reserve any specific CPU access."
+    },
+    {
+      "say": "The Dockerfile HEALTHCHECK instruction in Docker has a default interval of 30 seconds.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "By default, docker stop gives a Linux container 10 seconds to exit before Docker kills it.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Dockerfile HEALTHCHECK instruction in Docker has a default start period of 30 seconds.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker Hub limits authenticated Docker Personal users to 200 pulls per minute.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Docker Personal plan includes 1 private Docker Hub repository.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "User type: Personal (authenticated) | Pull rate limit per 6 hours: 200 | Number of public repositories: Unlimited | Number of private repositories: Up to 1"
+    },
+    {
+      "say": "The Docker Pro plan is limited to 1 private Docker Hub repository.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "You can add unlimited collaborators to public repositories, and Docker Pro accounts can add up to 1 collaborator on private repositories."
+    },
+    {
+      "say": "Docker gives containers a /dev/shm of 64 MB by default.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Dockerfile HEALTHCHECK instruction in Docker defaults to 3 retries.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker's json-file logging driver does not default to a max-file value of 1.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The minimum value Docker allows for a container's --memory limit is 6 MB.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker recommends a minimum of 7 manager nodes for a swarm.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Next.js development server listens on port 3000 by default.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "By default, Next.js uses http://localhost:3000 during development and with next start."
+    },
+    {
+      "say": "In Next.js, staticPageGenerationTimeout defaults to 60 minutes.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Next.js Image component uses a default quality of 75.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Next.js Server Actions request body limit cannot be configured above 1 MB.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Next.js Server Actions accept request bodies of up to 1 MB by default.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Body size limit. Action requests are capped at 1MB by default. Configure experimental.serverActions.bodySizeLimit when accepting larger payloads."
+    },
+    {
+      "say": "Next.js API Routes parse request bodies of up to 4 MB by default.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "By default, the maximum size of the request body sent to a Server Action is 1MB, to prevent the consumption of excessive server resources in parsing large amounts of data, as well as potential DDoS attacks."
+    },
+    {
+      "say": "Next.js API Routes warn by default when a response body exceeds 4 MB.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "In next.config.js, a Next.js redirect with permanent set to false does not use status code 307.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "permanent true or false - if true will use the 308 status code which instructs clients/search engines to cache the redirect forever, if false will use the 307 status code which is temporary and is not cached."
+    },
+    {
+      "say": "In next.config.js, a Next.js redirect with permanent set to true uses status code 308.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "API: redirects in next.config.js | Purpose: Redirect an incoming request based on a path | Where: next.config.js file | Status Code: 307 (Temporary) or 308 (Permanent)"
+    },
+    {
+      "say": "The built-in Next.js cacheLife profile named 'days' revalidates every 1 hour.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Profile: hours | Use Case: Content updated multiple times per day | stale: 5 minutes | revalidate: 1 hour | expire: 1 day"
+    },
+    {
+      "say": "In a Next.js Route Handler, the redirect function returns a 307 status code by default.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "In the Next.js Image component, 100 is the minimum value the quality prop accepts.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useState returns an array with exactly 2 values.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "useState returns an array with exactly two values:"
+    },
+    {
+      "say": "React's Strict Mode runs 1 extra Effect setup and cleanup cycle in production.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The useId Hook was introduced in React 18.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useReducer requires a minimum of 3 arguments.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useActionState returns an array with exactly 2 values.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The createRoot API was introduced in React 18.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React 19 does not let function components receive ref as a prop.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The use API became available in stable React with version 19.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's Strict Mode runs 1 extra Effect setup and cleanup cycle in development.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useDeferredValue waits a fixed 300 milliseconds before updating the deferred value.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useReducer accepts a maximum of 3 arguments.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React 17 introduced automatic batching of state updates inside promises and timeouts.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan includes 500 MB of database space per project.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan includes 8 GB of database disk per project.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan includes 50,000 monthly active users.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Usage Item: Monthly Active Users | Free: 50,000 MAU | Pro/Team: 100,000 MAU included, then per MAU | Enterprise: Custom"
+    },
+    {
+      "say": "The Supabase Team plan keeps daily backups for only 7 days.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "Team Plan projects can access the last 14 days of daily backups, while Enterprise Plan projects can access up to 30 days of daily backups."
+    },
+    {
+      "say": "The Supabase Free plan includes 500,000 Edge Function invocations per day.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan is limited to 2 active projects.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Every Owner and Administrator of the target organization can have a limited number of active Free Plan projects, two by default, counted across all Free Plan organizations they own or administer."
+    },
+    {
+      "say": "By default, the Supabase Data API returns a minimum of 1,000 rows per query.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Supabase can pause Free plan projects after 1 week of inactivity.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Pro plan includes 100,000 monthly active users before overage charges.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Usage Item: Monthly Active Users | Free: 50,000 MAU | Pro/Team: 100,000 MAU included, then per MAU | Enterprise: Custom"
+    },
+    {
+      "say": "Supabase Auth access tokens cannot be configured to last longer than 1 hour.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Pro plan keeps daily backups for 7 days.",
+      "true": true,
+      "by": "opus",
+      "firstVerdict": "still_true",
+      "firstLine": "Pro Plan projects can access the last 7 days of daily backups."
+    },
+    {
+      "say": "The Supabase Free plan does not include 1 GB of file storage.",
+      "true": false,
+      "by": "opus",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Cloudflare Workers Free plan allows 100,000 requests per day.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Requests | Workers Free: 100,000/day | Workers Paid: No limit"
+    },
+    {
+      "say": "The Cloudflare Workers Free plan allows 100,000 requests per minute.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Cloudflare Workers KV supports values of up to 25 MiB.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Value size | Free: 25 MiB | Paid: 25 MiB"
+    },
+    {
+      "say": "The Cloudflare Pro plan allows request uploads of up to 500 MB.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "Cloudflare Plan: Pro | Maximum request body size: 100 MB"
+    },
+    {
+      "say": "The Cloudflare Workers Free plan limits each HTTP request to 10 milliseconds of CPU time.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Limit: CPU time per HTTP request | Workers Free: 10 ms | Workers Paid: 5 min (default: 30 seconds)"
+    },
+    {
+      "say": "On the Cloudflare Workers Paid plan, the default CPU time limit per HTTP request is 5 minutes.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Compute time per step | Workers Free: 10 ms | Workers Paid: 30 seconds (default) / configurable to 5 minutes of active CPU time"
+    },
+    {
+      "say": "The Cloudflare Free plan limits request body uploads to 100 MB.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Cloudflare Plan: Free | Maximum request body size: 100 MB"
+    },
+    {
+      "say": "The maximum expirationTtl for a Cloudflare Workers KV key is 60 seconds.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Cloudflare Workers KV on the Free plan allows 1,000 writes per day.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Feature: Writes to different keys | Free: 1,000 writes per day | Paid: Unlimited"
+    },
+    {
+      "say": "The Cloudflare Workers Free plan does not allow even 1 Cron Trigger.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Cloudflare Pages Free plan allows 500 builds per month.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Builds per month | Free: 500 | Pro: 5,000 | Business: 20,000"
+    },
+    {
+      "say": "Cloudflare Pages accepts individual site assets of up to 100 MiB.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker gives a container a /dev/shm of 64 MB by default.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "By default, docker stop in Docker waits 30 seconds before killing a Linux container.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default interval for a Docker HEALTHCHECK is 30 seconds.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The maximum interval you can set for a Docker HEALTHCHECK is 30 seconds.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "A Docker HEALTHCHECK defaults to 3 retries before a container is marked unhealthy.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker Hub limits authenticated Docker Personal users to 200 image pulls per day.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "By default, docker stop in Docker gives a Linux container 10 seconds to exit before killing it.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker Hub limits Pro subscribers to 200 image pulls in each rate limit window.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker Desktop requires a paid subscription for commercial use at companies with more than 250 employees.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Commercial use of Docker Desktop in larger enterprises (more than 250 employees or more than $10 million USD in annual revenue) requires a paid subscription."
+    },
+    {
+      "say": "The default start period for a Docker HEALTHCHECK is 30 seconds.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default max-file value for Docker's json-file logging driver is 1.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Docker does not let you raise a container's /dev/shm above 64 MB.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Next.js limits Server Action request bodies to 1 MB by default.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Body size limit. Action requests are capped at 1MB by default. Configure experimental.serverActions.bodySizeLimit when accepting larger payloads."
+    },
+    {
+      "say": "Next.js caps Server Action request bodies at a maximum of 1 MB, which cannot be raised.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Next.js development server listens on port 3000 by default.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "By default, Next.js uses http://localhost:3000 during development and with next start."
+    },
+    {
+      "say": "The Next.js development server listens on port 5173 by default.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default image quality used by the Next.js Image component is 75.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default image quality used by the Next.js Image component is 100.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default staticPageGenerationTimeout in Next.js is 60 seconds.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default staticPageGenerationTimeout in Next.js is 60 minutes.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The default cacheLife profile in Next.js revalidates on the server every 15 minutes.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "If omitted, defaults to the default profile's revalidate value (15 minutes)"
+    },
+    {
+      "say": "The default cacheLife profile in Next.js revalidates on the server every 5 minutes.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "If omitted, defaults to the default profile's stale value (5 minutes, see staleTimes)"
+    },
+    {
+      "say": "In the latest Next.js, images.minimumCacheTTL defaults to 14400 seconds.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "The default value for images.minimumCacheTTL has changed from 60 seconds to 4 hours (14400 seconds). This reduces revalidation cost for images without cache-control headers."
+    },
+    {
+      "say": "The Next.js development server cannot be moved off port 3000.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useState returns an array with exactly 2 values.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "useState returns an array with exactly two values:"
+    },
+    {
+      "say": "React's useActionState returns an array with exactly 2 values.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useActionState returns an array with 3 items.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "useActionState returns an array with exactly three items:"
+    },
+    {
+      "say": "React's useTransition returns an array with 3 items.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useTransition returns an array with 2 items.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "useTransition returns an array with exactly two items:"
+    },
+    {
+      "say": "React's useReducer requires a minimum of 3 arguments.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useReducer accepts a maximum of 3 arguments.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useSyncExternalStore has 3 required arguments.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "React's useSyncExternalStore has 2 required arguments.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "You need to pass two functions as arguments:"
+    },
+    {
+      "say": "React's useDeferredValue does not accept a 2nd argument.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "In development, React Strict Mode runs 1 extra setup and cleanup cycle for every Effect.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "In production, React Strict Mode runs 1 extra setup and cleanup cycle for every Effect.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan includes a database size of 500 MB per project.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Usage Item: Database Size | Free: 500 MB per project | Pro/Team: 8 GB disk per project included, then per GB | Enterprise: Custom"
+    },
+    {
+      "say": "The Supabase Pro plan includes 50,000 monthly active users before overage charges.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "Usage Item: Monthly Active SSO Users | Free: Unavailable on Free Plan | Pro/Team: 50 MAU included, then per MAU | Enterprise: Custom"
+    },
+    {
+      "say": "The Supabase Free plan allows 2 active projects.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Every Owner and Administrator of the target organization can have a limited number of active Free Plan projects, two by default, counted across all Free Plan organizations they own or administer."
+    },
+    {
+      "say": "The Supabase Free plan includes 5 GB of file storage.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Free Plan Organizations in Supabase have a limit of 10 GB of bandwidth (5 GB cached + 5 GB uncached). This limit is calculated by the sum of all the data transferred from the Supabase servers to the client. This includes all the data transferred from the database, storage, and functions."
+    },
+    {
+      "say": "The Supabase Free plan includes 50,000 monthly active users.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Usage Item: Monthly Active Users | Free: 50,000 MAU | Pro/Team: 100,000 MAU included, then per MAU | Enterprise: Custom"
+    },
+    {
+      "say": "The Supabase Pro plan includes 500 MB of database disk per project before overage charges.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Free plan includes 1 GB of file storage.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "Plan: Free | Monthly ingest: 0.32 GB | Included: 1 GB | Billable overage: —"
+    },
+    {
+      "say": "The Supabase Data API can never be configured to return more than 1,000 rows per request.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "The Supabase Data API returns at most 1,000 rows per request by default.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "still_true",
+      "firstLine": "While the user is still anonymous, read their cart. If the read fails, or the cart is larger than one page of results, stop here, because signing in replaces the anonymous session. The API returns at most 1,000 rows by default and doesn't report an error when it truncates:"
+    },
+    {
+      "say": "Supabase Edge Functions on the Free plan have a wall clock limit of 400 seconds.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "says_otherwise",
+      "firstLine": "Limit: Maximum duration (wall clock limit) | Value: Free Plan: 150s, Pro Plan and above: 400s | Details: The duration an Edge Function worker stays active. During this period, a worker can serve multiple requests or process background tasks."
+    },
+    {
+      "say": "Supabase pauses Free plan projects after 1 week of inactivity.",
+      "true": true,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    },
+    {
+      "say": "Supabase pauses Free plan projects only after 1 month of inactivity.",
+      "true": false,
+      "by": "sonnet",
+      "firstVerdict": "not_found",
+      "firstLine": null
+    }
+  ]
+}

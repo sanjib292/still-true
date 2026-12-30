@@ -13,8 +13,8 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 | | |
 | --- | --- |
-| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes about 1.7 times as long and reads 7 times more. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
-| **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 181 and gave no verdict on 13. Looking for the figure on the right page, the obvious way to check, passes 28. |
+| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but reads 8 times more. All 16 answers are in docs we cover, and some were used while building. [Three models, every answer](agents/README.md) |
+| **1 of 200** | old figures passed as still true, using real edits from the docs' own history. It showed the new line for 171 and gave no verdict on 24. Looking for the figure on the right page, the obvious way to check, passes 28. |
 | **120 of 120** | trick statements about other products left without a verdict. Two other models wrote them after the code was fixed, and they were run once. |
 
 ## What a reviewer broke, and what we changed
@@ -29,9 +29,19 @@ On 30 December a reviewer typed facts about other products and got confident wro
 
 The 7 still judged in the first blind set are true facts called true, such as the 63 character limit of a DNS label.
 
-**Statements that do name our products** are harder. Two models wrote 140 in three sets. In the last set of 50, on its only blind run, it gave 15 verdicts: 2 passed a false figure as true, and 1 rightly said no but quoted the wrong line. One of those two is still wrong: a line about database tokens that offers 1 day as a choice. [Every set and every miss](exam/named.json).
+**Statements that do name our products** are harder. The same reviewer then broke it there too: right figures on the wrong plan, per minute instead of per day, "does not", and true facts called wrong. We matched plans, periods, minimums and defaults, and made it look for a line that agrees before it says no. Then two models wrote 120 new statements, half of them false in those ways, and we ran them once.
 
-The price is more doubt: 176 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt) and 21 are now.
+| 120 statements about the five products | [First and only blind run](exam/covered.json) | After two more small rules |
+| --- | --- | --- |
+| True, and confirmed | 35 of 60 | 35 |
+| True, but called wrong | 0 | 0 |
+| False, and called wrong | 6 | 6 |
+| False, and left without a verdict | 47 | 49 |
+| False, but called true | 7 | 5 |
+
+So a "no" was right every time, and about 1 "yes" in 6 was not. The usual cause is the right number on a line about something next to it, such as 5 GB of bandwidth for 5 GB of storage. True and false are what the writers believed. Three right answers quoted the wrong line. [Earlier sets and their misses](exam/named.json).
+
+The price is more doubt: 167 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt) and 21 are now.
 
 ## A real example
 
@@ -77,12 +87,13 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-47 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+49 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
 node exam/replay.ts 200 2026
 node exam/outside.ts opus2
+node exam/covered.ts
 ```
 
 `npm run fetch && npm run index` reads the docs again. `npm run build` makes a deploy package and uploads nothing.
@@ -99,10 +110,10 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 ## What it can't do
 
 - It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
-- It can be wrong. Read the line it quotes: that is why it always shows one.
-- It compares figures, not meaning. A statement without a number gets the closest line and no verdict.
+- It can be wrong, most often when it says yes to a figure that belongs to something close by. Read the line it quotes: that is why it always shows one.
+- It compares figures, not meaning. A statement without a number, or one that says something is not so, gets no verdict.
 - It dates a change by the day the docs were edited, not the day the product changed.
-- 24 of 200 current figures were not confirmed. It leans towards doubt.
+- 33 of 200 current figures were not confirmed. It leans towards doubt.
 - Other products are recognised from a list of names we wrote by hand. A name that isn't on it can still be matched to the wrong page.
 - "Still repeating" means the page gives the old figure and never the new one, in the text the search service returned. Read the page before you blame it.
 - GitHub limits calls without an account, and that limit is shared. When it is used up you see "not checked", or the last good answer with its time.
