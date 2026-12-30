@@ -6,7 +6,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 ![Four sentences checked, three corrected](docs/still-true.png)
 
-**Live demo:** being set up. Until then, run it on your own computer with the steps below.
+**Live demo:** https://still-true-docs.vercel.app
 **Video:** being uploaded.
 
 ## Three numbers
@@ -61,7 +61,7 @@ No AI model decides what is true. The rules are in the code: [the docs check](sr
 It speaks MCP and needs no account.
 
 ```bash
-claude mcp add --transport http still-true http://localhost:4747/mcp
+claude mcp add --transport http still-true https://still-true-docs.vercel.app/mcp
 ```
 
 | Tool | What it does |
