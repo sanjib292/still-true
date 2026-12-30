@@ -1,0 +1,110 @@
+{
+  "model": "claude-haiku-5-5",
+  "how": "alone",
+  "right": 4,
+  "old": 9,
+  "wrong": 0,
+  "unknown": 3,
+  "of": 16,
+  "turns": 1,
+  "seconds": 7,
+  "read": 4663,
+  "graded": [
+    {
+      "question": "How large can a Cloudflare Worker be on the paid plan?",
+      "answer": "10 MB (compressed)",
+      "now": "64 MiB",
+      "result": "old"
+    },
+    {
+      "question": "What is the memory limit of a Supabase Edge Function?",
+      "answer": "256 MB",
+      "now": "256 MB",
+      "result": "right"
+    },
+    {
+      "question": "How many subrequests per request does the Workers paid plan allow?",
+      "answer": "10,000 subrequests per request",
+      "now": "10,000",
+      "result": "right"
+    },
+    {
+      "question": "What is the largest image file size Supabase image transformations accept?",
+      "answer": "25 MB",
+      "now": "50 MB",
+      "result": "old"
+    },
+    {
+      "question": "What is the largest source image the default Next.js image loader will fetch?",
+      "answer": "50 MB",
+      "now": "50 MB",
+      "result": "right"
+    },
+    {
+      "question": "What is the default of Turbopack's maxMergeChunkSize?",
+      "answer": "unknown",
+      "now": "80000",
+      "result": "unknown"
+    },
+    {
+      "question": "When does the default cacheLife profile in Next.js expire?",
+      "answer": "1 year",
+      "now": "never",
+      "result": "old"
+    },
+    {
+      "question": "What is the default of Turbopack's minChunkSize?",
+      "answer": "unknown",
+      "now": "20000",
+      "result": "unknown"
+    },
+    {
+      "question": "After how many seconds does a 'use cache' function time out during the Next.js build?",
+      "answer": "50 seconds",
+      "now": "54 seconds",
+      "result": "old"
+    },
+    {
+      "question": "How large can a Supabase gp3 disk be?",
+      "answer": "64 TiB",
+      "now": "64 TB",
+      "result": "right"
+    },
+    {
+      "question": "What is the highest throughput of a Supabase gp3 disk?",
+      "answer": "1000 MiB/s",
+      "now": "2,000 MB/s",
+      "result": "old"
+    },
+    {
+      "question": "What is the longest delay Cloudflare AI Gateway can wait before retrying a request?",
+      "answer": "5 seconds",
+      "now": "60 seconds",
+      "result": "old"
+    },
+    {
+      "question": "What is the maximum waitForSelector timeout in Cloudflare Browser Run?",
+      "answer": "unknown",
+      "now": "2 minutes",
+      "result": "unknown"
+    },
+    {
+      "question": "How much state can one unique Cloudflare Agent store?",
+      "answer": "1 GB",
+      "now": "10 GB",
+      "result": "old"
+    },
+    {
+      "question": "How large can one row be in SQLite backed Durable Objects?",
+      "answer": "2 MB",
+      "now": "8 MB",
+      "result": "old"
+    },
+    {
+      "question": "What is the stale time of the 'seconds' cacheLife profile in Next.js?",
+      "answer": "0 seconds",
+      "now": "30 seconds",
+      "result": "old"
+    }
+  ]
+}

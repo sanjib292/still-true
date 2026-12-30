@@ -13,9 +13,9 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 
 | | |
 | --- | --- |
+| **6 to 16** | right answers out of 16 when Claude Opus 5.6 is asked about figures that have changed, alone and then with Still True. Alone, it gave the old figure for the other 10. Web search also reaches 16, but takes twice as long and reads 5 times more. [Three models, every answer](agents/README.md) |
 | **199 of 200** | old figures caught, using real edits from the docs' own history. Looking for the figure on the right page, the obvious way to check, lets 28 of the 200 through. Still True let 1 through. |
-| **0** | old or wrong figures passed as true in a 41 question exam. 24 of those were written and set aside before the first run: 20 right first time, and [the four misses are published](exam/held-first-run.txt). |
-| REUSE_NUMBER | REUSE_TEXT |
+| **0** | old or wrong figures passed as true in a 41 statement exam. 24 of those were set aside before the first run: 20 right first time, and [the four misses are published](exam/held-first-run.txt). |
 
 ## A real example
 
