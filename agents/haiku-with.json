@@ -1,18 +1,18 @@
 {
   "model": "claude-haiku-5-5",
   "how": "with",
-  "right": 14,
+  "right": 15,
   "old": 0,
   "wrong": 1,
-  "unknown": 1,
+  "unknown": 0,
   "of": 16,
-  "turns": 17,
-  "seconds": 10,
-  "read": 19991,
+  "turns": 22,
+  "seconds": 21,
+  "read": 85761,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "64 MiB",
+      "answer": "64 MiB uncompressed",
       "now": "64 MiB",
       "result": "right"
     },
@@ -42,7 +42,7 @@
     },
     {
       "question": "What is the default of Turbopack's maxMergeChunkSize?",
-      "answer": "80000 bytes",
+      "answer": "80000",
       "now": "80000",
       "result": "right"
     },
@@ -54,7 +54,7 @@
     },
     {
       "question": "What is the default of Turbopack's minChunkSize?",
-      "answer": "20000 bytes",
+      "answer": "20000",
       "now": "20000",
       "result": "right"
     },
@@ -72,9 +72,9 @@
     },
     {
       "question": "What is the highest throughput of a Supabase gp3 disk?",
-      "answer": "unknown",
+      "answer": "2,000 MB/s",
       "now": "2,000 MB/s",
-      "result": "unknown"
+      "result": "right"
     },
     {
       "question": "What is the longest delay Cloudflare AI Gateway can wait before retrying a request?",
@@ -102,7 +102,7 @@
     },
     {
       "question": "What is the stale time of the 'seconds' cacheLife profile in Next.js?",
-      "answer": "30 seconds",
+      "answer": "stale: 30 seconds",
       "now": "30 seconds",
       "result": "right"
     }

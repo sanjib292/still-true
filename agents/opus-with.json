@@ -6,13 +6,13 @@
   "wrong": 0,
   "unknown": 0,
   "of": 16,
-  "turns": 19,
-  "seconds": 34,
-  "read": 29581,
+  "turns": 23,
+  "seconds": 18,
+  "read": 50991,
   "graded": [
     {
       "question": "How large can a Cloudflare Worker be on the paid plan?",
-      "answer": "64 MiB",
+      "answer": "64 MiB uncompressed (no compressed limit)",
       "now": "64 MiB",
       "result": "right"
     },
@@ -24,7 +24,7 @@
     },
     {
       "question": "How many subrequests per request does the Workers paid plan allow?",
-      "answer": "10,000",
+      "answer": "10,000 per request",
       "now": "10,000",
       "result": "right"
     },
