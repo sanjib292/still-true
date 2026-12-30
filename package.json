@@ -1,0 +1,13 @@
+{
+  "name": "still-true",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A search engine for coding agents: the exact line, or an honest no.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "index": "node src/build-index.ts",
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts"
+  }
+}
