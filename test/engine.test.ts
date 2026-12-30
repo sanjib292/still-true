@@ -155,3 +155,8 @@ test('a page that moves to another folder keeps its history', () => {
   assert.deepEqual(trail.map((edit) => [edit.from, edit.path]), [['docs/a/kettle.md', 'docs/a/kettle.md'], ['docs/a/kettle.md', 'docs/b/kettle.md']]);
   rmSync(folder, { recursive: true });
 });
+
+test('pasted code and lines that name no product get a question back, not a lucky match', () => {
+  assert.match(engine.check('<script>alert(1)</script>').summary, /few more words/);
+  assert.match(engine.check('Set size to 64 MB').summary, /few more words|Which product|which product/);
+});

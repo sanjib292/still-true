@@ -189,9 +189,13 @@ export class Engine {
     let closest: Checked['closest'] = null;
     const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null, stillSays: Hit | null = null): Checked =>
       ({ verdict, summary, answer, was, stillSays, closest: verdict === 'not_found' ? closest : null, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
-    if (about.size < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
+    // "<script>alert(1)</script>" is pasted code. "<Image> has a default quality of 75" is a statement.
+    const plain = words(bare(claim.replace(/<[^<>]*>/g, ' '))).filter((term) => !/^\d/.test(term));
+    if (about.size < 2 || new Set(plain).size < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
 
     if (outside.length && !ours) return result('not_found', `The docs we read don’t speak for ${outside[0]}, so this isn’t checked.`, null, outside);
+    // "Set timeout to 10 seconds" would match some page by luck.
+    if (!ours && facts.length && about.size < 3) return result('not_found', 'Say which product this is about, so we check the right docs.', null, subject);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
     const denied = claim.split(/(?<=[.!?:;])\s+/).some((part) => values(part).length > 0 && denies(part));

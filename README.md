@@ -87,7 +87,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-51 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+52 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
