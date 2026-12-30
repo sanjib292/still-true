@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
-import { bare, counted, namesYear, samePlan, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
+import { bare, counted, namesYear, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
 import { scope } from './scope.ts';
+import { advice, agrees, aside, defaultOf, denies, digits, figuresFor, gaveAny, lesson, sameKind, unlimited } from './sense.ts';
 
 export interface Proof {
   /** The line in the public source file, pinned to the commit we read. Anyone can open it. */
@@ -193,7 +194,17 @@ export class Engine {
     if (outside.length && !ours) return result('not_found', `The docs we read don’t speak for ${outside[0]}, so this isn’t checked.`, null, outside);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
-    const holds = (line: string): boolean => gives(line, facts, subject);
+    const denied = facts.length > 0 && denies(claim);
+    // A period or a direction may stand in the heading above the line.
+    const said = (doc: Doc): string => `${text(doc)} ${(doc.line ?? doc.past)!.headings.join(' ')}`;
+    const byDefault = about.has('default');
+    const holds = (line: string): boolean => {
+      // "Does not wait 10 seconds" can only be proved by a line that also says no.
+      if (denied && !denies(line)) return false;
+      if (!gives(line, facts, subject) || !gaveAny(figuresFor(claim, line), facts)) return false;
+      const set = byDefault ? defaultOf(line) : null;
+      return !set || facts.some((fact) => sameValue(fact, set));
+    };
     const candidates = this.rank(subject, (doc) => (!ours || ours.has(doc.source.id)) && (doc.line ? doc.line.kind !== 'code' : true), 500).map((entry) => {
       const doc = this.docs[entry.doc] as Doc;
       const covered = this.coverage(subject, entry.matched);
@@ -212,7 +223,7 @@ export class Engine {
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
 
     const best = (candidates[0] as { score: number }).score;
-    const same = (entry: { doc: Doc; matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing)) && samePlan(claim, text(entry.doc));
+    const same = (entry: { doc: Doc; matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing)) && agrees(claim, said(entry.doc));
     // A "no" also needs nearly every word of the statement on that line or its headings, not only the rare ones.
     const topic = [...about].filter((term) => !named.has(term));
     const whole = (entry: { matched: Set<string> }): boolean => topic.filter((term) => entry.matched.has(term)).length >= (topic.length <= 3 ? topic.length : topic.length - Math.floor(topic.length / 4));
@@ -220,9 +231,11 @@ export class Engine {
     const stranger = (line: string): boolean => { const name = line.match(/^((?:[A-Z][\w.]*\s+){1,3})\d+(\.\d+)*\s+[a-z]/)?.[1]; return !!name && !words(name).some((word) => about.has(word)); };
     const near = (entry: { doc: Doc; covered: number; score: number; matched: Set<string> }): boolean => entry.covered >= 0.6 && entry.score >= best * 0.6 && same(entry);
     const kinds = new Set(facts.map((fact) => kindOf(fact)));
-    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !stranger(text(entry.doc)) && !namesYear(claim) && values(text(entry.doc)).some((value) => kinds.has(kindOf(value))));
     // An example may set any figure. Only a line about the default can confirm a default.
-    const defaults = (entry: { matched: Set<string> }): boolean => !about.has('default') || entry.matched.has('default');
+    const defaults = (entry: { doc: Doc; matched: Set<string> }): boolean => !byDefault || (entry.matched.has('default') && !lesson(entry.doc.page.url));
+    // "Up to 3 custom providers" says nothing about how many projects you get.
+    const countsIt = (doc: Doc): boolean => !things.length || doc.line?.kind === 'row' || counted(digits(text(doc))).some((thing) => things.includes(thing));
+    const other = now.find((entry) => entry.covered >= 0.7 && entry.score >= best * 0.7 && same(entry) && whole(entry) && !stranger(text(entry.doc)) && !namesYear(claim) && defaults(entry) && !aside(entry.doc.page.url) && !advice(text(entry.doc)) && countsIt(entry.doc) && (unlimited(claim, text(entry.doc)) || sameKind(figuresFor(claim, text(entry.doc)), facts)));
     const stands = now.find((entry) => near(entry) && defaults(entry) && holds(text(entry.doc)));
     // A line that was edited proves a change. A line that was only deleted proves much less.
     const olds = candidates.filter((entry) => near(entry) && entry.doc.past && holds(entry.doc.past.text));
@@ -246,6 +259,11 @@ export class Engine {
         ? result('mixed', `The docs changed this on ${past.until}. Another line still gives your figure, so read both.`, answer, [], was, this.hit(elsewhere, elsewhere.line))
         : result('was_true', `The docs said this until ${past.until}. They now say something else.`, answer, [], was);
     }
+    // A line that agrees, however far down, is enough to hold back a "no".
+    const agreeing = now.find((entry) => entry.covered >= 0.6 && same(entry) && defaults(entry) && holds(digits(text(entry.doc))));
+    if (denied) return result('not_found', 'This says something is not so. We compare figures, not meaning, so read the closest line yourself.', null);
+    if (agreeing && ours && whole(agreeing)) return result('still_true', 'The page says this today.', current(agreeing));
+    if (agreeing) return result('not_found', 'The docs give more than one figure near this, so read the closest line yourself.', null);
     // A "no" is the costliest mistake, so it needs a statement that names the product whose page this is.
     if (other && ours) return result('says_otherwise', 'The closest line gives a different figure.', current(other));
     if (other) return result('not_found', 'The closest line gives a different figure, but the statement doesn’t name the product that page is about. Name the product to compare them.', null);

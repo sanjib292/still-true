@@ -4,7 +4,9 @@
  * Both lists are written by hand. A name missing from OUTSIDE can still slip through.
  */
 const OURS: [RegExp, string[]][] = [
-  [/\b(Cloudflare|Workers?|Wrangler|Miniflare|R2|D1|KV|Durable Objects?|Hyperdrive|Vectorize|Turnstile|AI Gateway|Browser (Run|Rendering)|Super Slurper)\b/, ['cloudflare']],
+  // "Workers in India must be paid" is about people, so the word alone isn't enough.
+  [/\bWorkers?\b(?=.*\b(cpu|memory|script|requests?|subrequests?|deploy\w*|bundle|size|big|plan|isolate|limit|cron|routes?|runtime|bindings?|variables?|logs?|secrets?|code|fetch|triggers?|startup|run|MB|MiB|ms)\b)/, ['cloudflare']],
+  [/\b(Cloudflare|Wrangler|Miniflare|R2|D1|KV|Durable Objects?|Hyperdrive|Vectorize|Turnstile|AI Gateway|Browser (Run|Rendering)|Super Slurper)\b/, ['cloudflare']],
   [/\b(docker|dockerfile|buildx|buildkit)\b|\bCompose\b|\bcompose (up|down|stop|file)\b/i, ['docker', 'cloudflare']],
   [/\bsupabase\b|\bsupavisor\b/i, ['supabase']],
   [/\bnext\.?js\b|\bturbopack\b|\bNext\b(?= (app|\d))/i, ['nextjs']],

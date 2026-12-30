@@ -106,16 +106,6 @@ export function counted(text: string): string[] {
   return out;
 }
 
-const PLANS = /\b(free|hobby|pro|team|business|enterprise|paid|premium|personal|bundled|unbound)\b/gi;
-const plans = (text: string): Set<string> => new Set((text.match(PLANS) ?? []).map((plan) => plan.toLowerCase()));
-/** False when both name a plan and the line is about another one. "Paid" covers every plan that isn't free. */
-export function samePlan(claim: string, line: string): boolean {
-  const asked = plans(claim);
-  const given = plans(line);
-  if (!asked.size || !given.size) return true;
-  const paid = (plan: string): boolean => plan !== 'free' && plan !== 'hobby';
-  return [...asked].some((plan) => given.has(plan) || (paid(plan) && given.has('paid')) || (plan === 'paid' && [...given].some(paid)));
-}
 /** "Founded in 2009" gives a date, and a date is not a figure to compare with a size or a code. */
 export const namesYear = (text: string): boolean => /\b(in|since|from|until|by|of)\s+(19|20)\d\d\b(?!\s*(ms|[kmgt]i?b)\b)/i.test(text);
 

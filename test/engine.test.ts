@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { defaultOf, denies, figuresFor, sameDirection, sameRate } from '../src/sense.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,7 @@ import { edits } from '../src/git.ts';
 import { dateLines } from '../src/history.ts';
 import { parse } from '../src/markdown.ts';
 import { scope } from '../src/scope.ts';
-import { counted, namesYear, samePlan, sameValue, values, words } from '../src/text.ts';
+import { counted, namesYear, sameValue, values, words } from '../src/text.ts';
 import type { IndexFile } from '../src/types.ts';
 
 /** A tiny docs site with two edits, so the tests need no download. */
@@ -48,9 +49,21 @@ test('plain numbers are compared only when they count the same thing', () => {
   assert.equal(engine.check('A kettle switches off after 45 lamps').verdict, 'not_found');
 });
 test('a line about another plan settles nothing', () => {
-  assert.equal(samePlan('The free plan allows 500 MB', 'Plan: Enterprise | Size: 500 MB'), false);
-  assert.equal(samePlan('The paid plan allows 500 MB', 'Plan: Enterprise | Size: 500 MB'), true);
-  assert.equal(samePlan('The free plan allows 500 MB', 'Size: 500 MB'), true);
+  const amounts = (claim: string, line: string): number[] => figuresFor(claim, line).map((value) => value.amount);
+  assert.deepEqual(amounts('10 GB on the free plan', 'Size | Limit: 10 GB (Workers Paid) / 500 MB (Free)'), [500]);
+  assert.deepEqual(amounts('500 MB on the free plan', 'Plan: Enterprise | Size: 500 MB'), []);
+  assert.deepEqual(amounts('500 MB on the paid plan', 'Plan: Enterprise | Size: 500 MB'), [500]);
+  assert.deepEqual(amounts('50 on the paid plan', 'Subrequests | Bundled plan limit: 50/request'), []);
+  assert.deepEqual(amounts('500 MB on the free plan', 'Size: 500 MB'), [500]);
+});
+test('periods, minimums, denials and defaults must match', () => {
+  assert.ok(!sameRate('100,000 requests per minute', 'a daily limit of 100,000 requests'));
+  assert.ok(sameRate('100,000 requests per day', '100,000/day'));
+  assert.ok(!sameRate('100 pulls per hour', 'Pull rate limit per 6 hours: 100'));
+  assert.ok(!sameDirection('must be at least 25 MiB', 'Value size limit: 25 MiB'));
+  assert.ok(sameDirection('needs 20.9 or newer', 'Minimum version: 20.9'));
+  assert.ok(denies('does not wait 10 seconds') && denies('doesn’t wait') && !denies('no more than 10 seconds'));
+  assert.equal(defaultOf('defaults to 1 hour and also offers 1 day')?.unit, 'h');
 });
 test('a year is a date, and an unrelated number never contradicts it', () => {
   assert.ok(namesYear('Kettle was founded in 2009'));
