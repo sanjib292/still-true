@@ -201,7 +201,9 @@ export class Engine {
     const now = candidates.filter((entry) => entry.doc.line);
     const top = now[0];
     if (top && top.covered >= 0.35) closest = { page: top.doc.page.title, url: top.doc.page.url, line: text(top.doc) };
-    if (!top || top.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject.filter((term) => !top?.matched.has(term)));
+    // A line that is no longer there still counts as something the docs once said.
+    const lead = facts.length ? candidates[0] : top;
+    if (!top || !lead || lead.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject.filter((term) => !top?.matched.has(term)));
     const current = (entry: { doc: Doc }): Hit => {
       pageSize = Math.ceil(entry.doc.page.chars / 4);
       return this.hit(entry.doc, entry.doc.line as Line);
