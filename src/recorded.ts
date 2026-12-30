@@ -36,8 +36,13 @@ export function savedAnswer(statement: string, recorded: Recorded, savedFor: Liv
   const saved = kept.steps.map((step) => step.at).sort()[0] as string;
   return { ...kept, saved, ...(savedFor ? { savedFor } : {}), summary: kept.summary && `Saved answer from ${savedDay(saved)}: ${kept.summary}`, steps: kept.steps.map((step) => ({ ...step, old: true })) };
 }
+const WRONG = new Set(['was_true', 'says_otherwise']);
+const agree = (live: Live, kept: Live): boolean => (live.verdict === kept.verdict || (WRONG.has(live.verdict ?? '') && WRONG.has(kept.verdict ?? ''))) && live.swap?.to === kept.swap?.to;
 /** The live answer, or the saved one when a service failed and we have one. */
 export function orSaved(live: Live, statement: string, recorded: Recorded): Live {
-  if (!live.steps.length || complete(live)) return live;
-  return savedAnswer(statement, recorded, live.steps.some((step) => !step.ok && /credits/i.test(step.note)) ? 'credits' : 'failure') ?? live;
+  const direct = live.steps.some((step) => step.direct);
+  if (!live.steps.length || (complete(live) && !direct)) return live;
+  const kept = savedAnswer(statement, recorded, live.steps.some((step) => !step.ok && /credits/i.test(step.note)) ? 'credits' : 'failure');
+  // The maker's page, read just now, gives no day of the change. The saved answer does, so it is shown if both agree.
+  return kept && (!direct || agree(live, kept)) ? kept : live;
 }

@@ -173,11 +173,13 @@ function block(item, single) {
 }
 function overall(all) {
   if (all.length === 1) return rulingOf(all[0]);
-  const count = (...names) => all.filter((item) => names.includes(verdictOf(item))).length;
+  // A sentence that is still being asked about is not unsettled yet.
+  const open = (item) => item.state === 'waiting' && !['was_true', 'says_otherwise', 'mixed'].includes(verdictOf(item));
+  const count = (...names) => all.filter((item) => !open(item) && names.includes(verdictOf(item))).length;
   const wrong = count('was_true', 'says_otherwise');
   const careful = count('mixed');
   const unknown = count('not_found', 'no_figure', 'unchecked', 'offline');
-  const waiting = count('pending');
+  const waiting = all.filter(open).length;
   const bits = [];
   if (wrong) bits.push(`${wrong} of ${all.length} sentences ${wrong === 1 ? 'is' : 'are'} out of date or wrong`);
   if (careful) bits.push(`${careful} ${careful === 1 ? 'needs' : 'need'} care`);

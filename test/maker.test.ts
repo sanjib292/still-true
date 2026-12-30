@@ -7,6 +7,7 @@ import { from, judgeMaker, speaksToday } from '../src/makerdocs.ts';
 import { makerOf } from '../src/makers.ts';
 import { createApp } from '../src/app.ts';
 import { nameOf } from '../src/recorded.ts';
+import { loadRecorded } from '../src/recorded.ts';
 import { pagesFor, readPages } from '../src/pages.ts';
 import { Router } from '../src/router.ts';
 import { sayLive } from '../src/speak.ts';
@@ -173,4 +174,15 @@ test('a default is not a maximum, and figures in words count', () => {
   const page = pageOf('# Amazon SQS message quotas\n\n## Visibility timeout\n\n- The default visibility timeout for a message is 30 seconds. The minimum is 0 seconds. The maximum is 12 hours.\n');
   assert.equal(judgeMaker(aws, page, 'Amazon SQS visibility timeout can be at most 12 hours').verdict, 'still_true');
   assert.equal(judgeMaker(aws, page, 'Amazon SQS visibility timeout can be at most six hours').verdict, 'says_otherwise');
+});
+
+test('the saved Produck answer, with its day, is shown only when the maker’s page still agrees', async () => {
+  const out = { ...RUN, calls: RUN.calls.map((call) => ({ ...call, ok: false, status: 402, pages: [] })) };
+  const recorded = loadRecorded();
+  const ask = (size: string) => check(new Engine([]), hosted(out).router, 'An S3 object can be up to 5 TB', undefined, recorded, (maker, statement) => readPages(maker, statement, served(LIMITS.replace('50 TB', size)), Date.now() + Math.random() * 1e12));
+  const agreed = await ask('50 TB');
+  assert.ok(agreed.saved && agreed.savedFor === 'credits' && agreed.evidence.length > 1);
+  const moved = await ask('80 TB');
+  assert.equal(moved.saved, undefined);
+  assert.equal(moved.swap?.to, '80 TB');
 });

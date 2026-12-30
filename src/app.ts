@@ -66,7 +66,8 @@ export function createApp(engine: Engine, router = new Router({ key: undefined }
       const opening = text('opening') === '1' && !needsLive(input) ? savedAnswer(input, recorded, 'opening') : null;
       const live = opening ?? (await checkLive(engine, router, input, undefined, recorded, pages));
       // A full answer may be shared for an hour, or a day when a maker's site was read, which also saves credits. One where a backup had to answer is kept for five minutes, and one with a failed service is always asked again.
-      return json(live, 200, { 'cache-control': !live.saved && (complete(live) || !live.steps.length) ? `public, max-age=60, s-maxage=${live.steps.some((step) => !step.ok) ? 300 : live.run ? 86_400 : 3600}` : 'no-store' });
+      // A saved answer for the opening page only changes with a new version of the site.
+      return json(live, 200, { 'cache-control': opening ? 'public, max-age=60, s-maxage=86400' : !live.saved && (complete(live) || !live.steps.length) ? `public, max-age=60, s-maxage=${live.steps.some((step) => !step.ok) ? 300 : live.run ? 86_400 : 3600}` : 'no-store' });
     }
     if (path === '/api/inspect') {
       const page = engine.inspect(text('url'), text('query').slice(0, LONGEST));
