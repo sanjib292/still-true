@@ -311,7 +311,7 @@ asking.then((about) => {
   $('lately').replaceChildren(...about.recent.map((change) => el('li', {}, el('button', { type: 'button', onclick: () => set(change.before, true) },
     el('span', { className: 'when' }, short(change.on)),
     el('span', {}, el('span', { className: 'said' }, ...compare(change.before, change.after).map((part) => (part.type === 'same' || !part.text.trim() ? part.text : el(part.type === 'gone' ? 'del' : 'ins', {}, part.text)))), el('span', { className: 'where' }, `${change.source}: ${change.page}`))))));
-  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.`;
+  $('reads').textContent = `Checks against ${number(about.pages)} pages of docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}, with every edit since January 2025.${about.live ? ' Releases and security holes are looked up live.' : ''}`;
   $('covers').textContent = `${number(about.pages)} pages of public docs from ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   $('history').textContent = `It dates a change by the day the docs were edited, not the day the product changed. It last read them on ${day(about.sources[0].readOn)}.`;
   $('credit').replaceChildren('Quotes come from public documentation under open licences: ', ...about.sources.flatMap((source, n) => [n ? ', ' : '', link(`https://github.com/${source.repo}`, source.name), ` (${source.licence})`]), '. Still True isn’t connected to any of them.');
