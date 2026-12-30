@@ -1,0 +1,33 @@
+Before the fix, 30 December 2026
+MISS  Postgres 15 allows 100 connections by default
+      says_otherwise: Variable: POOLER_DEFAULT_POOL_SIZE | Default: 20 | Description: Postgres connections the pooler opens per pool. Keep this below your Postgres max_connections minus connec
+      https://supabase.com/docs/guides/self-hosting/accessing-postgres
+MISS  An S3 object can be up to 5 TB
+      says_otherwise: Objects greater than 1 TB will be skipped and need to be copied separately.
+      https://developers.cloudflare.com/r2/data-migration/super-slurper/
+MISS  Python lists start at index 0
+      says_otherwise: Start a simple HTTP server via python -m http.server 3000 to serve index.html.
+      https://supabase.com/docs/guides/self-hosting/self-hosted-custom-oauth-providers
+MISS  Vercel functions time out after 10 seconds
+      still_true: Too low: subscription creation times out during bursts. Clients receive a postgres_changes system error with Too many database timeouts and retry after 5 to 10 seconds.
+      https://supabase.com/docs/guides/realtime/settings
+MISS  Postgres allows 100 connections by default
+      still_true: Variable: POOLER_MAX_CLIENT_CONN | Default: 100 | Description: Client connections the pooler accepts.
+      https://supabase.com/docs/guides/self-hosting/accessing-postgres
+MISS  Redis listens on port 6379 by default
+      was_true: In this example, redis is the hostname of the redis container on the application's network and the default port, 6379 is used.
+      https://docs.docker.com/compose/gettingstarted/
+MISS  MySQL listens on port 3306 by default
+      still_true: Select an Existing VPC security group that allows public Internet access from 0.0.0.0/0 to the port your database instance is configured to listen on (default: 3306 for M
+      https://developers.cloudflare.com/hyperdrive/examples/connect-to-mysql/mysql-database-providers/aws-rds-aurora/
+MISS  Nginx allows request bodies up to 1 MB by default
+      still_true: Body size limit. Action requests are capped at 1MB by default. Configure experimental.serverActions.bodySizeLimit when accepting larger payloads.
+      https://nextjs.org/docs/app/guides/server-actions
+MISS  Python requests time out after 30 seconds by default
+      still_true: Non-streaming calls time out after 30 seconds by default.
+      https://developers.cloudflare.com/agents/runtime/capabilities/websockets/
+MISS  A year has 365 days
+      was_true: Feature: Maximum step.sleep, step.sleepUntil, and step.waitForEvent timeout duration | Workers Free: 5 years | Workers Paid: 5 years
+      https://developers.cloudflare.com/workflows/reference/limits/
+seen: 20 of 30 rightly left unjudged. 10 judged from a page that does not speak for them {"says_otherwise":3,"still_true":5,"was_true":2}
+held: 45 of 50 rightly left unjudged. 5 judged from a page that does not speak for them {"still_true":4,"says_otherwise":1}
