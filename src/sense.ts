@@ -93,3 +93,11 @@ export const billing = (claim: string, line: string): boolean => /\b(billed|char
 export const agrees = (claim: string, line: string): boolean => !billing(claim, line) && sameDirection(claim, line) && sameRate(claim, line) && sameUser(claim, line);
 export const gaveAny = (found: Value[], facts: Value[]): boolean => facts.every((fact) => found.some((value) => sameValue(fact, value)));
 export const sameKind = (found: Value[], facts: Value[]): boolean => facts.some((fact) => found.some((value) => kindOf(value) === kindOf(fact)));
+
+const PRODUCT = 'next(?:\\.?js)?|react(?: (?:native|router|compiler))?|node(?:\\.?js)?|typescript|postgres(?:ql)?|pg|docker(?: (?:compose|engine|desktop|scout))?|compose|buildx|buildkit|wrangler|miniflare|supabase(?:[ -](?:cli|js))?|turbopack|webpack|tailwind(?: ?css)?|eslint|python|swr|vite|deno|bun|npm|pnpm|yarn|pgbouncer|postgrest|debian|ubuntu|alpine|ai sdk|https?|tls|ssl|oauth|sha|aes|rsa|sqlite|windows|macos(?: \\w+)?|ios|android|(?:status |error |response )?(?:code|error|status)';
+const NAMED = new RegExp(`(?<![\\w.])(?:(?:${PRODUCT})(?:\\s+(?:versions?|v))?[\\s@/-]+v?|versions?\\s+v?|v)\\d+(?:\\.(?:\\d+|x))*(?!\\.?\\d)(?![\\s-]*(?:%|[kmgt]i?b\\b|ms\\b|seconds?|minutes?|hours?|days?|times|million|billion))`, 'gi');
+/**
+ * "React 19 removed hooks": the 19 says which React is meant. It is not a figure to compare,
+ * so finding "React 19" on a page proves nothing about the hooks.
+ */
+export const onlyVersions = (claim: string): boolean => values(claim).length > 0 && values(claim.replace(NAMED, ' ')).length === 0;

@@ -100,7 +100,7 @@ const RULING = {
   was_true: (data) => (data.was ? `Not any more. The docs changed on ${day(data.was.until)}.` : 'Not any more.'),
   mixed: (data) => `Careful. The docs changed on ${day(data.was.until)}, but they still give your figure in one place.`,
   says_otherwise: () => 'No. The page gives a different figure.',
-  no_figure: () => 'There’s no figure to compare here, so read the closest line yourself.',
+  no_figure: (data) => (/which version/.test(data.summary ?? '') ? 'We compare figures, and the number here only names a version. Read the closest line yourself.' : 'There’s no figure to compare here, so read the closest line yourself.'),
   not_found: (data) => (data.was ? `The docs took this line out on ${day(data.was.until)} and put nothing in its place, so it may still be true.` : data.missing?.length && /don’t speak for/.test(data.summary) ? data.summary : 'We can’t find this on any page we read, so don’t count on it.'),
   pending: () => 'No docs page settles this, so live services are being asked.',
   offline: () => 'The live check didn’t go through, so this isn’t checked.',
@@ -141,7 +141,7 @@ const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
 function asked(item) {
   if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Asking Produck which service can answer this' : 'Asking Produck for a service that can search the web today'));
   if (item.state === 'failed') return el('div', { className: 'live' }, el('p', { className: 'help' }, item.problem), again(item));
-  if (!item.live?.steps.length) return null;
+  if (!item.live?.steps.length) return item.data.answer ? el('p', { className: 'live none' }, 'No live service was needed. The docs answered this.') : null;
   const { steps, repeating, reading } = item.live;
   const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return el('div', { className: 'live' },

@@ -3,7 +3,7 @@ import type { IndexFile, PageRecord, SourceInfo } from './types.ts';
 import type { Line, Past } from './history.ts';
 import { bare, counted, namesYear, roughSize, kindOf, sameValue, values, words, type Value } from './text.ts';
 import { scope } from './scope.ts';
-import { advice, agrees, aside, defaultOf, denies, digits, figuresFor, gaveAny, lesson, sameKind, unlimited } from './sense.ts';
+import { advice, agrees, aside, defaultOf, denies, digits, figuresFor, gaveAny, lesson, sameKind, unlimited, onlyVersions } from './sense.ts';
 
 export interface Proof {
   /** The line in the public source file, pinned to the commit we read. Anyone can open it. */
@@ -223,6 +223,12 @@ export class Engine {
       return this.hit(entry.doc, entry.doc.line as Line);
     };
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
+    if (onlyVersions(claim)) {
+      if (top.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject);
+      // The line that names the same version is the one worth reading.
+      const same = now.find((entry) => entry.covered >= 0.55 && entry.score >= top.score * 0.5 && entry.doc.line?.kind !== 'code' && gives(text(entry.doc), facts, subject));
+      return result('no_figure', 'The number here only says which version you mean, so there is no figure to compare. Read the closest line yourself.', current(same ?? top));
+    }
 
     // A line may say "not" about something else, so a denial never gets a verdict.
     if (denied) return result('not_found', 'This says something is not so. We compare figures, not meaning, so read the closest line yourself.', null);

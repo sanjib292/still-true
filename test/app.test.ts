@@ -79,3 +79,13 @@ test('known holes are read oldest first, with the version that fixes them', () =
 test('one hole listed under two names is counted once', () => {
   assert.equal(holes({ vulns: [{ id: 'GHSA-1', aliases: ['CVE-1', 'PYSEC-1'] }, { id: 'PYSEC-1', aliases: ['CVE-1'] }, { id: 'GHSA-2', aliases: ['CVE-2'] }] }).length, 2);
 });
+
+test('everyday wording reaches the live services', () => {
+  for (const claim of ['Use React 18, it’s the latest version', 'React 18 (latest)', 'Install the latest React, which is 18', 'React is currently on version 18', 'React’s latest stable version is 18']) assert.deepEqual(need(claim), { kind: 'release', project: 'React', version: '18' }, claim);
+  for (const claim of ['lodash 4.17.20 has no vulnerabilities', 'Use lodash 4.17.20, it has no security issues', 'lodash 4.17.20 has no security holes', 'There are no known vulnerabilities in lodash 4.17.20', "lodash 4.17.20 doesn't have any CVEs"]) assert.deepEqual(need(claim), { kind: 'holes', project: 'lodash', version: '4.17.20', safe: true }, claim);
+  for (const claim of ['lodash 4.17.20 isn’t safe', 'lodash 4.17.20 has vulnerabilities']) assert.deepEqual(need(claim), { kind: 'holes', project: 'lodash', version: '4.17.20', safe: false }, claim);
+});
+
+test('ordinary limits are not mistaken for releases', () => {
+  for (const claim of ['The latest Worker size is 10 MB', 'The current limit is on 15 plans', 'The current default is 30 seconds', 'D1 is at 10 GB per database', 'React 18 the latest hooks changed', 'No vulnerabilities were fixed in lodash 4.17.20', 'R2 is secure']) assert.equal(need(claim), null, claim);
+});

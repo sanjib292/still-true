@@ -9,22 +9,41 @@ export type Need =
 
 const VERSION = String.raw`v?(\d+(?:\.\d+){0,3})`;
 const NAME = String.raw`(@?[A-Za-z][\w.\-/@]*(?:\s(?:js|native|compose|cli|css|query|router))?)`;
+/** The version must end the thought: "is on 15 plans" and "is 10 MB" are not releases. */
+const END = String.raw`(?=\s*(?:$|[,;:!?)]|\.(?!\d)|(?:now|today|currently|right|and|but|so|as|which|since)\b))`;
+const NEWEST = String.raw`(?:latest|newest|most\s+recent|current)`;
+const KIND = String.raw`(?:(?:stable|major|minor|official|public)\s+)*`;
+const HOLES = String.raw`(?:(?:known|reported|open|published|major|serious|critical)\s+)*(?:security\s+(?:vulnerabilit\w*|holes?|issues?|problems?|flaws?|bugs?|risks?|advisor\w*|warnings?)|vulnerabilit\w*|vulns?|CVEs?)`;
+/** "lodash 4.17.20, which" and "lodash 4.17.20 (it" lead to the same verb. */
+const JOIN = String.raw`\s*[,;:(–-]*\s*(?:(?:and|as|since|because|which|that|it|this\s+version)\s+)*`;
+const CLEAR = [String.raw`(?:has|have|had|contains?|comes\s+with|with)\s+(?:no|zero|0)\s+${HOLES}`, String.raw`(?:does\s+not|doesn?t|has\s+not|hasn?t)\s+(?:have|contain|got)?\s*(?:any\s+)?${HOLES}`, String.raw`(?:is|are)\s+(?:not|isnt)\s+(?:vulnerable|affected)`, String.raw`isnt\s+(?:vulnerable|affected)`, String.raw`(?:is|are)\s+(?:(?:still|now|completely|totally|fully|a|an|perfectly)\s+)*(?:safe|secure|free\s+(?:of|from)\s+(?:any\s+)?${HOLES})`].join('|');
+const HOLED = [String.raw`(?:has|have|contains?|comes\s+with|with)\s+(?:(?:some|many|several|a|an|\d+)\s+)?${HOLES}`, String.raw`(?:is|are)\s+(?:(?:still|now)\s+)*(?:vulnerable|unsafe|insecure|affected|not\s+(?:safe|secure))`, String.raw`isnt\s+(?:safe|secure)`].join('|');
+const VAGUE = /^(it|this|that|which|its|the|stable|major|minor|version|release|limit|default|size|plan|page|figure|value|price|is|are|use|with|on|in|of|for|and)$/i;
 const clean = (name: string): string => name.replace(/[.,]$/, '').replace(/^(?:the)\s+/i, '');
 
 export function need(statement: string): Need | null {
-  const text = statement.trim().replace(/[“”"']/g, '');
-  const safe = new RegExp(`${NAME}(?:\\s+version)?[\\s@]+${VERSION}\\s+(?:has|contains|is)\\s+(no known (?:vulnerabilit|security|hole)|safe|secure|free of|not vulnerable|vulnerable|known (?:vulnerabilit|security)|unsafe)`, 'i').exec(text);
-  if (safe) return { kind: 'holes', project: clean(safe[1]!), version: safe[2]!, safe: !/^(vulnerable|known|unsafe)/i.test(safe[3]!) };
-  const patterns: [RegExp, number, number][] = [
-    [new RegExp(`(?:latest|newest|current)\\s+(?:stable\\s+)?(?:version|release)\\s+of\\s+${NAME}\\s+is\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
-    [new RegExp(`(?:latest|newest|current)\\s+${NAME}\\s+(?:version|release)\\s+is\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
-    [new RegExp(`(?:latest|newest)\\s+${NAME}\\s+is\\s+(?:now\\s+)?(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
-    [new RegExp(`${NAME}(?:\\s+version)?\\s+${VERSION}\\s+is\\s+(?:still\\s+)?the\\s+(?:latest|newest|current)`, 'i'), 1, 2],
-    [new RegExp(`${NAME}\\s+is\\s+(?:now\\s+)?(?:at|on)\\s+(?:version\\s+)?${VERSION}`, 'i'), 1, 2],
+  const text = statement.trim().replace(/\b(it|that|this)['’]s\b/gi, '$1 is').replace(/(\w)['’]s\b/g, '$1').replace(/[“”"'’`]/g, '');
+  const at = `${NAME}(?:\\s+version)?[\\s@]+${VERSION}`;
+  const holes: [RegExp, boolean][] = [
+    [new RegExp(`${at}${JOIN}(?:${CLEAR})`, 'i'), true],
+    [new RegExp(`${at}${JOIN}(?:${HOLED})`, 'i'), false],
+    [new RegExp(`\\b(?:no|zero)\\s+${HOLES}\\s+(?:(?:(?:are|were|is|have\\s+been)\\s+)?(?:known|reported|found|listed|published|recorded)\\s+)?(?:in|for|with|on|against|affecting|of)\\s+${at}`, 'i'), true],
   ];
-  for (const [pattern, name, version] of patterns) {
+  for (const [pattern, safe] of holes) {
     const found = pattern.exec(text);
-    if (found) return { kind: 'release', project: clean(found[name]!), version: found[version]! };
+    if (found && !VAGUE.test(clean(found[1]!))) return { kind: 'holes', project: clean(found[1]!), version: found[2]!, safe };
+  }
+  const patterns = [
+    `${NEWEST}\\s+${KIND}(?:version|release)\\s+(?:of|for)\\s+${NAME}\\s+is\\s+(?:now\\s+|still\\s+)?(?:version\\s+)?${VERSION}${END}`,
+    `${NAME}\\s+${NEWEST}\\s+${KIND}(?:version|release)\\s+is\\s+(?:now\\s+|still\\s+)?(?:version\\s+)?${VERSION}${END}`,
+    `${NEWEST}\\s+${NAME}(?:\\s+${KIND}(?:version|release))?\\s*,?\\s+(?:which\\s+)?is\\s+(?:now\\s+|still\\s+)?(?:version\\s+)?${VERSION}${END}`,
+    `${at}${JOIN}is\\s+(?:still\\s+|now\\s+|currently\\s+)?(?:the|our)\\s+${NEWEST}(?=\\s*(?:$|[.,;:!?)]|and\\b|one\\b|${KIND}(?:version|release|one)\\b|(?:stable|major)\\b))`,
+    `${at}\\s*[,(:–-]+\\s*(?:the\\s+)?${NEWEST}(?=\\s*(?:$|[.,;:!?)]|${KIND}(?:version|release|one)\\b|(?:stable|major)\\b))`,
+    `${NAME}\\s+is\\s+(?:now\\s+|still\\s+|currently\\s+)?(?:at|on)\\s+(?:version\\s+|v(?=\\d))${VERSION}${END}`,
+  ];
+  for (const pattern of patterns) {
+    const found = new RegExp(pattern, 'i').exec(text);
+    if (found && !VAGUE.test(clean(found[1]!))) return { kind: 'release', project: clean(found[1]!), version: found[2]! };
   }
   return null;
 }

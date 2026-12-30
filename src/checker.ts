@@ -172,8 +172,9 @@ async function askServices(router: Router, wanted: Need, statement: string, npm:
     const fixed = fixes.every((value) => value !== null) ? (fixes as string[]).sort(newer).at(-1) : null;
     const words = `${wanted.project} ${wanted.version} has ${many(bad.length)}.${fixed ? ` ${fixed} fixes ${bad.length === 1 ? 'it' : 'them all'}.` : ''}`;
     if (!wanted.safe) return settle('still_true', `Yes. ${words}`, found);
-    const claimed = /no known [a-z ]+|not vulnerable|safe|secure/i.exec(statement)?.[0].trim();
-    return settle('says_otherwise', `No. ${words}`, found, claimed && /^no known/i.test(claimed) ? { from: claimed, to: many(bad.length) } : null);
+    // Only words that stand for the claim itself are swapped in the headline.
+    const claimed = /\b(?:no|zero)\s+(?:(?:known|reported|open|security)\s+)*(?:vulnerabilit(?:y|ies)|holes?|issues?|problems?|flaws?|bugs?|CVEs?)\b/i.exec(statement)?.[0];
+    return settle('says_otherwise', `No. ${words}`, found, claimed ? { from: claimed, to: many(bad.length) } : null);
   }
   if (!got?.latest) return settle('unchecked', 'The release service didn’t answer, so this isn’t checked.', found);
   const holesNote = bad?.length ? ` ${wanted.version} also has ${many(bad.length)}.` : '';

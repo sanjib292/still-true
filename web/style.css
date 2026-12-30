@@ -51,10 +51,10 @@ del { text-decoration: line-through; text-decoration-color: var(--pencil); text-
 .marked del { position: relative; text-decoration: none; opacity: 0.72; }
 .marked del.whole, .marked del:not(:has(+ ins)) { display: inline; white-space: normal; text-decoration: line-through var(--pencil) 0.08em; }
 .marked del.whole::after, .marked del:not(:has(+ ins))::after { display: none; }
-.marked del::after { content: ''; position: absolute; inset: 50% -0.08em auto; height: 0.1em; background: var(--pencil); transform: rotate(-2deg); transform-origin: left; animation: strike 0.4s 0.2s both cubic-bezier(0.6, 0, 0.2, 1); }
+.marked del::after { content: ''; position: absolute; inset: 50% -0.08em auto; height: 0.1em; background: var(--pencil); transform: rotate(-2deg); transform-origin: left; animation: strike 0.25s 0.05s both cubic-bezier(0.6, 0, 0.2, 1); }
 form .marked del.long::after { transform: rotate(-0.4deg); }
 ins, .mark { text-decoration: none; background: var(--marker); color: var(--on-marker); padding: 0 0.14em; border-radius: 0.08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.marked ins { line-height: 1; animation: write 0.4s 0.5s both ease-out; }
+.marked ins { line-height: 1; animation: write 0.25s 0.15s both ease-out; }
 @keyframes strike { from { right: 100%; } }
 @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 

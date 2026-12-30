@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { billing, defaultOf, denies, figuresFor, sameDirection, sameRate } from '../src/sense.ts';
+import { billing, defaultOf, denies, figuresFor, onlyVersions, sameDirection, sameRate } from '../src/sense.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -159,4 +159,9 @@ test('a page that moves to another folder keeps its history', () => {
 test('pasted code and lines that name no product get a question back, not a lucky match', () => {
   assert.match(engine.check('<script>alert(1)</script>').summary, /few more words/);
   assert.match(engine.check('Set size to 64 MB').summary, /few more words|Which product|which product/);
+});
+
+test('a version says which product is meant, and proves nothing by itself', () => {
+  for (const claim of ['React 19 removed hooks', 'Next.js 16 removed the App Router', 'Docker Compose 2 replaced Docker Compose 1', 'Cloudflare removed support for HTTP/3', 'Next.js 16 requires Node.js 18']) assert.equal(onlyVersions(claim), true, claim);
+  for (const claim of ['A Worker can be up to 10 MB', 'In Next.js 16 the default quality is 75', 'Next.js uses port 3000 by default', 'React retries 3 times', 'Supabase gives 500 MB', 'Workers run on 3 toasters', 'React has hooks']) assert.equal(onlyVersions(claim), false, claim);
 });

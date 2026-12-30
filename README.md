@@ -31,9 +31,9 @@ The 7 still judged in the first blind set are true facts called true, such as th
 
 **Statements that do name our products** are harder. The same reviewer then broke it there too: right figures on the wrong plan, per minute instead of per day, "does not", and true facts called wrong. We matched plans, periods, minimums and defaults, and made it look for a line that agrees before it says no. Then two models wrote 120 new statements, half of them false in those ways, and we ran them once.
 
-| 120 statements about the five products | [First and only blind run](exam/covered.json) | After two more small rules |
+| 120 statements about the five products | [First and only blind run](exam/covered.json) | Today, after later rules |
 | --- | --- | --- |
-| True, and confirmed | 35 of 60 | 35 |
+| True, and confirmed | 35 of 60 | 34 |
 | True, but called wrong | 0 | 0 |
 | False, and called wrong | 6 | 6 |
 | False, and left without a verdict | 47 | 49 |
@@ -41,7 +41,9 @@ The 7 still judged in the first blind set are true facts called true, such as th
 
 So a "no" was right every time, and about 1 "yes" in 6 was not. The usual cause is the right number on a line about something next to it, such as 5 GB of bandwidth for 5 GB of storage. True and false are what the writers believed. Three right answers quoted the wrong line. [Earlier sets and their misses](exam/named.json).
 
-The price is more doubt: 167 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt) and 21 are now.
+The price is more doubt: 167 of 200 current figures are confirmed, down from 187. In our first exam of 41 statements no old or wrong figure passes as true, before or after. Of its 24 set aside, 20 were right [the first time](exam/held-first-run.txt), 21 after the plan rules, and 20 today.
+
+**Then the live site was tried as a judge would try it.** "React 19 removed hooks" came back as still true, because a page mentions React 19. A version only says which React you mean, so a statement whose only number is a version now gets the closest line and no verdict. That cost two right answers, one in each exam above, and we kept the rule. The same round taught it everyday wording, such as "lodash 4.17.20 has no security issues".
 
 ## A real example
 
@@ -87,7 +89,7 @@ Open http://localhost:4747. The docs checks work straight away. For the live che
 npm ci && npm test
 ```
 
-52 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
+55 tests, including services that hang, refuse, or have nothing. To repeat the numbers above:
 
 ```bash
 node exam/run.ts held
@@ -111,7 +113,7 @@ Every run, the lost points and both checkers are in [`reuse`](reuse/README.md).
 
 - It reads five sets of docs. Anything else gets "we can't find this" and pages to read yourself.
 - It can be wrong, most often when it says yes to a figure that belongs to something close by. Read the line it quotes: that is why it always shows one.
-- It compares figures, not meaning. A statement without a number, or one that says something is not so, gets no verdict.
+- It compares figures, not meaning. A statement without a number, one whose only number is a version, or one that says something is not so gets no verdict.
 - It dates a change by the day the docs were edited, not the day the product changed.
 - 33 of 200 current figures were not confirmed. It leans towards doubt.
 - Other products are recognised from a list of names we wrote by hand. A name that isn't on it can still be matched to the wrong page.
