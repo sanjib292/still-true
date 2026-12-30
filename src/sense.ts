@@ -9,13 +9,13 @@ export const denies = (text: string): boolean =>
   /\b(not|never|cannot|neither|nor)\b|n[’']t\b|\bno (?!more|less|longer than|later|fewer|greater|larger|limit)/i.test(text.replace(/\bnot? (more|less|longer|later|fewer|greater|larger) than\b/gi, ''));
 
 const FLOOR = /\b(at least|at minimum|minimum|min|no less than|not less than|no fewer than|or (more|newer|later|higher|above|greater)|requires?|required|needs?)\b|\d\+|>=|≥/i;
-const CEILING = /\b(at most|up to|maximum|max|no more than|not more than|no larger than|or (less|fewer|below)|limit(s|ed)?|capp?(ed|s)?|cannot exceed|within|quota)\b|<=|≤/i;
+const CEILING = /\b(at most|up to|maximum|max|no more than|not more than|no larger than|or (less|fewer|below)(?! than| the)|limit(s|ed)?|capp?(ed|s)?|cannot exceed|within|quota)\b|<=|≤/i;
 /** A minimum is not proved by a line about a maximum, nor the other way round. */
 export function sameDirection(claim: string, line: string): boolean {
   const least = /\b(at least|minimum|no less than|not less than|no fewer than|or (more|newer|later|higher|above|greater))\b/i.test(claim);
   const most = /\b(at most|up to|maximum|no more than|not more than|as (large|big|long|many) as)\b/i.test(claim);
   if (least && !most) return FLOOR.test(line);
-  if (most && !least) return CEILING.test(line) || !FLOOR.test(line);
+  if (most && !least) return CEILING.test(line) || !(FLOOR.test(line) || /\bdefault\b/i.test(line));
   return true;
 }
 
@@ -72,6 +72,8 @@ export const unlimited = (claim: string, line: string): boolean => line.includes
 
 /** "Defaults to 1 hour and also offers 1 day" makes 1 hour the default. Null when the line doesn't say it that way. */
 export function defaultOf(line: string): Value | null {
+  const before = line.match(/(\$?\d[^|()/]{0,20})\(default\)/i);
+  if (before) return values(before[1] ?? '')[0] ?? null;
   const after = line.match(/\bdefaults?(?:\s+(?:to|is|of|value(?:\s+is)?))?\s*[:(]?\s*(.{1,40})/i);
   return after && /\bdefaults?(\s+(to|is|of|value)|\s*:)/i.test(after[0]) ? values(after[1] ?? '')[0] ?? null : null;
 }

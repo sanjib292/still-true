@@ -194,13 +194,11 @@ export class Engine {
     if (outside.length && !ours) return result('not_found', `The docs we read don’t speak for ${outside[0]}, so this isn’t checked.`, null, outside);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
-    const denied = facts.length > 0 && denies(claim);
+    const denied = claim.split(/(?<=[.!?:;])\s+/).some((part) => values(part).length > 0 && denies(part));
     // A period or a direction may stand in the heading above the line.
     const said = (doc: Doc): string => `${text(doc)} ${(doc.line ?? doc.past)!.headings.join(' ')}`;
     const byDefault = about.has('default');
     const holds = (line: string): boolean => {
-      // "Does not wait 10 seconds" can only be proved by a line that also says no.
-      if (denied && !denies(line)) return false;
       if (!gives(line, facts, subject) || !gaveAny(figuresFor(claim, line), facts)) return false;
       const set = byDefault ? defaultOf(line) : null;
       return !set || facts.some((fact) => sameValue(fact, set));
@@ -221,6 +219,9 @@ export class Engine {
       return this.hit(entry.doc, entry.doc.line as Line);
     };
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
+
+    // A line may say "not" about something else, so a denial never gets a verdict.
+    if (denied) return result('not_found', 'This says something is not so. We compare figures, not meaning, so read the closest line yourself.', null);
 
     const best = (candidates[0] as { score: number }).score;
     const same = (entry: { doc: Doc; matched: Set<string> }): boolean => things.every((thing) => entry.matched.has(thing)) && agrees(claim, said(entry.doc));
@@ -261,7 +262,6 @@ export class Engine {
     }
     // A line that agrees, however far down, is enough to hold back a "no".
     const agreeing = now.find((entry) => entry.covered >= 0.6 && same(entry) && defaults(entry) && holds(digits(text(entry.doc))));
-    if (denied) return result('not_found', 'This says something is not so. We compare figures, not meaning, so read the closest line yourself.', null);
     if (agreeing && ours && whole(agreeing)) return result('still_true', 'The page says this today.', current(agreeing));
     if (agreeing) return result('not_found', 'The docs give more than one figure near this, so read the closest line yourself.', null);
     // A "no" is the costliest mistake, so it needs a statement that names the product whose page this is.

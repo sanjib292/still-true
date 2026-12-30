@@ -64,7 +64,10 @@ test('periods, minimums, denials and defaults must match', () => {
   assert.ok(sameDirection('needs 20.9 or newer', 'Minimum version: 20.9'));
   assert.ok(denies('does not wait 10 seconds') && denies('doesn’t wait') && !denies('no more than 10 seconds'));
   assert.equal(defaultOf('defaults to 1 hour and also offers 1 day')?.unit, 'h');
+  assert.equal(defaultOf('30 seconds (default) / configurable to 5 minutes')?.unit, 's');
+  assert.ok(!sameDirection('a maximum of 1024', 'above or below the default of 1024'));
 });
+test('a statement that says not gets no verdict', () => assert.equal(engine.check('A kettle does not wait 45 seconds before it switches off').verdict, 'not_found'));
 test('a year is a date, and an unrelated number never contradicts it', () => {
   assert.ok(namesYear('Kettle was founded in 2009'));
   assert.ok(!namesYear('Kettle holds up to 2000 MB'));
