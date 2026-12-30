@@ -26,7 +26,7 @@ export interface Reply {
 }
 export interface RouterOptions {
   key: string | undefined;
-  base?: string;
+  base?: string | undefined;
   fetch?: typeof fetch;
   timeoutMs?: number;
   pauseMs?: number;
@@ -85,6 +85,7 @@ export class Router {
           trouble = new RouterError('busy', 'The service is busy. Try again in a minute.', tries);
           wait = Math.min(Number(reply.headers.get('retry-after') ?? 0) * 1000 || wait, 2500);
         } else if (status >= 500) trouble = new RouterError('down', 'The service had a fault.', tries);
+        else if (status === 404) throw new RouterError('refused', 'The service has no record of this.', tries);
         else throw new RouterError('refused', `The service refused the request (${status}).`, tries);
       } catch (error) {
         if (error instanceof RouterError) throw error;
@@ -161,8 +162,8 @@ export class Router {
         return { value, reply };
       } catch (error) {
         if (!(error instanceof RouterError)) throw error;
-        last = error;
-        passed.push(`${route.name}: ${error.message.replace(/\.$/, '').replace(/^The service/, 'it')}`);
+        last = new RouterError(error.trouble, error.message.replace('The service', route.name), error.tries);
+        passed.push(last.message.replace(/\.$/, ''));
         if (error.trouble === 'spent' || error.trouble === 'off') break;
       }
     }

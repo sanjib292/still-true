@@ -76,3 +76,6 @@ test('known holes are read oldest first, with the version that fixes them', () =
   assert.equal(list[0]?.fixed, '4.17.21');
   assert.deepEqual(holes({}), []);
 });
+test('one hole listed under two names is counted once', () => {
+  assert.equal(holes({ vulns: [{ id: 'GHSA-1', aliases: ['CVE-1', 'PYSEC-1'] }, { id: 'PYSEC-1', aliases: ['CVE-1'] }, { id: 'GHSA-2', aliases: ['CVE-2'] }] }).length, 2);
+});

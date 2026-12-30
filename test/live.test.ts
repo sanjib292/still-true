@@ -33,7 +33,7 @@ const inner = (body: unknown, status = 200) => ({ body: { status, headers: {}, b
 const good: Handler = (endpoint, body) => {
   if (endpoint === 'search' && body.provider) return { body: { mode: 'routes', candidates: ROUTES[body.provider] } };
   if (endpoint === 'search') return { body: { mode: 'providers', providers: (/vulnerab/.test(body.query) ? ['holes'] : /web/.test(body.query) ? ['web', 'web2'] : ['locked', 'forge']).map((id) => ({ id, name: id })) } };
-  if (body.route_id === 'find') return inner({ items: [{ name: 'other', full_name: 'x/other' }, { name: 'next.js', full_name: 'vercel/next.js', language: 'JavaScript', html_url: 'https://github.com/vercel/next.js' }] });
+  if (body.route_id === 'find') return inner({ items: [{ name: 'other', full_name: 'x/other' }, { name: 'lamplight', full_name: 'acme/lamplight', language: 'JavaScript', html_url: 'https://github.com/acme/lamplight' }] });
   if (body.route_id === 'latest') return inner({ tag_name: 'v16.0.0', published_at: '2025-10-21T00:00:00Z', html_url: 'r16', body: 'Release notes', data: 'never opened' });
   if (body.route_id === 'query') return inner({ vulns: [{ id: 'HOLE-1', summary: 'Bad thing', published: '2025-12-01T00:00:00Z', affected: [{ ranges: [{ events: [{ fixed: '15.5.7' }] }] }] }] });
   return inner({ results: [
@@ -46,7 +46,7 @@ const engine = new Engine([]);
 
 test('one statement is settled by several services, each picked by searching for the job', async () => {
   const { router, calls } = pretend(good);
-  const live = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0');
+  const live = await checkLive(engine, router, 'The latest version of Lamplight is 15.5.0');
   assert.equal(live.verdict, 'says_otherwise');
   assert.match(live.summary, /latest release is 16\.0\.0.*15\.5\.0 also has 1 known security hole/);
   assert.deepEqual(live.swap, { from: '15.5.0', to: '16.0.0' });
@@ -55,7 +55,7 @@ test('one statement is settled by several services, each picked by searching for
   assert.ok(!calls.includes('call list') && !calls.includes('call locked'));
 });
 test('a version with holes is not called safe', async () => {
-  const live = await checkLive(engine, pretend(good).router, 'next 15.5.0 has no known vulnerabilities');
+  const live = await checkLive(engine, pretend(good).router, 'lamplight 15.5.0 has no known vulnerabilities');
   assert.equal(live.verdict, 'says_otherwise');
   assert.match(live.summary, /1 known security hole\. 15\.5\.7 fixes it/);
   assert.deepEqual(live.swap, { from: 'no known vulnerabilities', to: '1 known security hole' });
@@ -63,7 +63,7 @@ test('a version with holes is not called safe', async () => {
 test('a dead service is reported as not checked, never as a no or as safe', async () => {
   for (const broken of [{ status: 500 }, { status: 401 }, inner({}, 502), inner({ message: 'no' }, 400)]) {
     const { router } = pretend((endpoint, body, nth) => (body.route_id === 'query' ? broken : good(endpoint, body, nth)));
-    const live = await checkLive(engine, router, 'next 15.5.0 has no known vulnerabilities');
+    const live = await checkLive(engine, router, 'lamplight 15.5.0 has no known vulnerabilities');
     assert.equal(live.verdict, 'unchecked');
     assert.match(live.summary, /Don’t read that as safe/);
     assert.ok(live.steps.some((step) => !step.ok) && live.steps.some((step) => step.ok));
@@ -72,13 +72,13 @@ test('a dead service is reported as not checked, never as a no or as safe', asyn
 test('a busy service is tried once more, and the second try is recorded', async () => {
   let first = true;
   const { router } = pretend((endpoint, body, nth) => { if (body.route_id === 'latest' && first) { first = false; return { status: 429, headers: { 'retry-after': '0' } }; } return good(endpoint, body, nth); });
-  const live = await checkLive(engine, router, 'The latest version of Next.js is 16.0.0');
+  const live = await checkLive(engine, router, 'The latest version of Lamplight is 16.0.0');
   assert.equal(live.verdict, 'still_true');
-  assert.equal(live.steps.find((step) => step.job === 'Look up its latest release')?.tries, 2);
+  assert.equal(live.steps.find((step) => step.job === 'Latest release')?.tries, 2);
 });
 test('a service that hangs is given up on after two tries', async () => {
   const { router, calls } = pretend((endpoint, body, nth) => (body.route_id === 'latest' ? { hang: true } : good(endpoint, body, nth)));
-  const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
+  const live = await checkLive(engine, router, 'The latest version of Lamplight is 16');
   assert.equal(live.verdict, 'unchecked');
   assert.match(live.steps.find((step) => !step.ok)?.note ?? '', /too long/);
   assert.equal(calls.filter((call) => call === 'call latest').length, 2);
@@ -89,20 +89,20 @@ test('a refusal is not repeated, and the next route is used instead', async () =
     if (body.route_id === 'old') return inner({ message: 'Not Found' }, 404);
     return good(endpoint, body, nth);
   });
-  const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
+  const live = await checkLive(engine, router, 'The latest version of Lamplight is 16');
   assert.equal(live.verdict, 'still_true');
   assert.equal(calls.filter((call) => call === 'call old').length, 1);
-  assert.match(live.steps.find((step) => step.job === 'Look up its latest release')?.passed.join() ?? '', /forge: it refused the request \(404\)/);
+  assert.match(live.steps.find((step) => step.job === 'Latest release')?.passed.join() ?? '', /forge has no record of this/);
 });
 test('the same question again costs nothing', async () => {
   const { router, calls } = pretend(good);
-  await checkLive(engine, router, 'The latest version of Next.js is 16');
+  await checkLive(engine, router, 'The latest version of Lamplight is 16');
   const before = calls.length;
-  await checkLive(engine, router, 'The latest version of Next.js is 16');
+  await checkLive(engine, router, 'The latest version of Lamplight is 16');
   assert.equal(calls.length, before);
 });
 test('without a key, or once the day is spent, nothing is sent', async () => {
-  const off = await checkLive(engine, new Router({ key: undefined, fetch: (() => { throw new Error('sent'); }) as unknown as typeof fetch }), 'The latest version of Next.js is 16');
+  const off = await checkLive(engine, new Router({ key: undefined, fetch: (() => { throw new Error('sent'); }) as unknown as typeof fetch }), 'The latest version of Lamplight is 16');
   assert.equal(off.verdict, 'unchecked');
   const spent = new Router({ key: 'x', perDay: 0, fetch: (() => { throw new Error('sent'); }) as unknown as typeof fetch });
   await assert.rejects(spent.run('job', {}, () => ({}), (body) => body), (error: unknown) => error instanceof RouterError && error.trouble === 'spent');
@@ -131,7 +131,7 @@ test('a package is looked up under the name it is published by', () => {
   const repo = (owner: string, name: string, language: string) => ({ owner, repo: name, language, url: '' });
   assert.equal(packageOf('Docker Compose', '5.8.1', repo('docker', 'compose', 'Go')).name, 'github.com/docker/compose/v5');
   assert.equal(packageOf('Tailwind CSS', '4.1.0', repo('tailwindlabs', 'tailwindcss', 'TypeScript')).name, 'tailwindcss');
-  assert.equal(packageOf('Next.js', '15.0.0', repo('vercel', 'next.js', 'JavaScript')).name, 'next');
+  assert.equal(packageOf('Next.js', '15.0.0', null).name, 'next');
   assert.equal(packageOf('Django', '5.0.1', repo('django', 'django', 'Python')).ecosystem, 'PyPI');
 });
 test('an empty answer for a package nobody can confirm is not called safe', async () => {
@@ -144,11 +144,20 @@ test('when a service gets busy its last good answer is used, and marked as old',
   let clock = 0;
   let busy = false;
   const { router } = pretend((endpoint, body, nth) => (busy && endpoint === 'call' ? inner({ message: 'rate limit' }, 403) : good(endpoint, body, nth)), () => clock);
-  await checkLive(engine, router, 'The latest version of Next.js is 16');
+  await checkLive(engine, router, 'The latest version of Lamplight is 16');
   busy = true;
   clock = 30 * 60_000;
-  const live = await checkLive(engine, router, 'The latest version of Next.js is 16');
+  const live = await checkLive(engine, router, 'The latest version of Lamplight is 16');
   assert.equal(live.verdict, 'still_true');
-  const last = live.steps.find((step) => step.job === 'Look up its latest release');
+  const last = live.steps.find((step) => step.job === 'Latest release');
   assert.deepEqual([last?.old, last?.at, last?.tries], [true, new Date(0).toISOString(), 2]);
+});
+test('a known project skips the search, and npm stands in when the release service is busy', async () => {
+  const { router, calls } = pretend((endpoint, body, nth) => (body.route_id === 'latest' ? inner({ message: 'rate limit' }, 403) : good(endpoint, body, nth)));
+  const live = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0', async () => '16.5.3');
+  assert.ok(!calls.includes('call find'));
+  assert.deepEqual(live.swap, { from: '15.5.0', to: '16.5.3' });
+  assert.deepEqual(live.steps.filter((step) => /release/.test(step.job)).map((step) => [step.service, step.ok]), [['', false], ['npm', true]]);
+  const none = await checkLive(engine, router, 'The latest version of Next.js is 15.5.0', async () => null);
+  assert.equal(none.verdict, 'unchecked');
 });

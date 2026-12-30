@@ -10,7 +10,7 @@ const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const port = Number(process.env['PORT'] ?? 4747);
 // The key is read from the environment and never leaves this process.
-const app = createApp(load(), new Router({ key: process.env['PRODUCK_API_KEY'], perDay: Number(process.env['LIVE_PER_DAY'] ?? 400) }));
+const app = createApp(load(), new Router({ key: process.env['PRODUCK_API_KEY'], base: process.env['PRODUCK_BASE'], perDay: Number(process.env['LIVE_PER_DAY'] ?? 400) }));
 
 createServer(async (req, res) => {
   try {

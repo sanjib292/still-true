@@ -91,7 +91,7 @@ function reading(ours, page, count = 1) {
     return el('div', { className: `bar ${className}` }, el('span', {}, label), fill);
   };
   return el('div', { className: 'reading' },
-    bar('This answer', ours, 'ours'), bar(count > 1 ? `The ${count} whole pages` : 'The whole page', page, ''),
+    bar('These lines', ours, 'ours'), bar(count > 1 ? `The ${count} whole pages` : 'The whole page', page, ''),
     el('p', {}, `About ${number(ours)} tokens for your agent to read instead of about ${number(page)}.`));
 }
 
@@ -102,6 +102,8 @@ const RULING = {
   says_otherwise: () => 'No. The page gives a different figure.',
   no_figure: () => 'There’s no figure to compare here, so read the closest line yourself.',
   not_found: () => 'We can’t find this on any page we read, so don’t count on it.',
+  pending: () => 'No docs page settles this, so live services are being asked.',
+  offline: () => 'The live check didn’t go through, so this isn’t checked.',
 };
 function evidence(data) {
   const items = [];
@@ -115,34 +117,104 @@ function evidence(data) {
   }
   return items.length ? el('ul', { className: 'dated' }, ...items) : nothing(data);
 }
+/** The verdict that counts: the live one when only a live service can settle the statement. */
+const verdictOf = ({ data, live, state }) => (data.verdict !== 'pending' ? data.verdict : live ? live.verdict : state === 'failed' ? 'offline' : 'pending');
+const rulingOf = (item) => (item.data.verdict === 'pending' && item.live ? item.live.summary : RULING[verdictOf(item)](item.data));
+
 /** How the statement itself looks once it has been checked. */
-function markUp(statement, data) {
-  if (data.verdict === 'was_true' && data.was?.next && data.answer) return correct(statement, data.was.line, data.answer.line) ?? [el('del', {}, statement)];
-  if (data.verdict === 'was_true' || data.verdict === 'says_otherwise') return [el('del', { className: 'whole' }, statement)];
-  if (data.verdict === 'still_true') return [statement];
+function markUp(item) {
+  const { statement, data, live } = item;
+  const verdict = verdictOf(item);
+  const swap = live?.swap;
+  if (swap && statement.includes(swap.from)) {
+    const at = statement.indexOf(swap.from);
+    return [statement.slice(0, at), el('del', { className: swap.from.length > 14 ? 'long' : '' }, swap.from), ' ', el('ins', {}, swap.to), statement.slice(at + swap.from.length)];
+  }
+  if (verdict === 'was_true' && data.was?.next && data.answer) return correct(statement, data.was.line, data.answer.line) ?? [el('del', {}, statement)];
+  if (verdict === 'was_true' || verdict === 'says_otherwise') return [el('del', { className: 'whole' }, statement)];
+  if (verdict === 'still_true' || verdict === 'pending') return [statement];
   return [el('span', { className: 'unsure' }, statement)];
 }
-function showChecks(all) {
-  const count = (...names) => all.filter(({ data }) => names.includes(data.verdict)).length;
+
+const dated = (text) => text.replace(/\b\d{4}-\d\d-\d\d\b/g, day);
+/** Which live services were asked, what each said, and which ones failed. */
+function asked(item) {
+  if (item.state === 'waiting') return el('div', { className: 'live' }, el('p', { className: 'asking' }, item.data.verdict === 'pending' ? 'Finding a service that can answer this' : 'Looking for what the web says today'));
+  if (item.state === 'failed') return el('div', { className: 'live' }, el('p', { className: 'help' }, item.problem), again(item));
+  if (!item.live?.steps.length) return null;
+  const { steps, repeating, reading } = item.live;
+  const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return el('div', { className: 'live' },
+    repeating.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Still going around on the web today:'), el('ul', {}, ...repeating.map((page) => el('li', {}, `“${page.quote}” `, link(page.url, page.site))))) : null,
+    reading.length ? el('div', { className: 'elsewhere' }, el('p', {}, 'Pages to read yourself. We haven’t checked them:'), el('ul', {}, ...reading.map((page) => el('li', {}, link(page.url, page.title), ` on ${page.site}`)))) : null,
+    el('p', { className: 'heading' }, 'Asked live'),
+    el('ul', { className: 'steps' }, ...steps.map((step) => el('li', { className: step.ok ? '' : 'broken' },
+      el('span', { className: 'who' }, step.ok ? step.service : 'No answer'),
+      el('span', {}, `${step.job}: `, step.link ? link(step.link, dated(step.note)) : dated(step.note),
+        el('span', { className: 'how' }, step.ok ? (step.old ? `The service is busy, so this is its answer from ${clock(step.at)}.` : `Answered at ${clock(step.at)}${step.tries > 1 ? ', on the second try' : ''}. ${step.service === 'npm' ? 'Asked directly.' : 'Found through Produck.'}`) : step.tries > 1 ? 'Tried twice.' : ''))))),
+    steps.some((step) => !step.ok) ? again(item) : null);
+}
+const again = (item) => el('button', { type: 'button', className: 'again', onclick: () => item.ask() }, 'Ask again');
+
+function facts({ live }) {
+  if (!live?.evidence.length) return null;
+  return el('ul', { className: 'dated' }, ...live.evidence.map((item) => entry(item.when ? short(item.when) : 'Now', [item.line], [link(item.url, item.label)], 'now')));
+}
+function block(item, single) {
+  return [el('p', { className: 'said' }, item.statement), single ? null : el('p', { className: 'ruling' }, rulingOf(item)),
+    item.data.verdict === 'pending' ? facts(item) : evidence(item.data), asked(item)].filter(Boolean);
+}
+function overall(all) {
+  if (all.length === 1) return rulingOf(all[0]);
+  const count = (...names) => all.filter((item) => names.includes(verdictOf(item))).length;
   const wrong = count('was_true', 'says_otherwise');
   const careful = count('mixed');
-  const unknown = count('not_found', 'no_figure');
-  let summary = RULING[all[0].data.verdict](all[0].data);
-  if (all.length > 1) {
-    const bits = [];
-    if (wrong) bits.push(`${wrong} of ${all.length} sentences ${wrong === 1 ? 'is' : 'are'} out of date or wrong`);
-    if (careful) bits.push(`${careful} ${careful === 1 ? 'needs' : 'need'} care`);
-    if (unknown) bits.push(`${unknown} can’t be settled`);
-    summary = bits.length ? `${bits.join(', ')}.` : `All ${all.length} sentences are still true.`;
+  const unknown = count('not_found', 'no_figure', 'unchecked', 'offline');
+  const waiting = count('pending');
+  const bits = [];
+  if (wrong) bits.push(`${wrong} of ${all.length} sentences ${wrong === 1 ? 'is' : 'are'} out of date or wrong`);
+  if (careful) bits.push(`${careful} ${careful === 1 ? 'needs' : 'need'} care`);
+  if (unknown) bits.push(`${unknown} can’t be settled`);
+  if (waiting) bits.push(`${waiting} still being checked`);
+  return bits.length ? `${bits.join(', ')}.` : `All ${all.length} sentences are still true.`;
+}
+
+/** Shows what the docs settle at once, then fills in each live answer as it arrives. */
+function showChecks(all, mine) {
+  const title = el('p', { className: 'verdict' });
+  for (const item of all) {
+    item.mark = el('span');
+    item.box = el('div', { className: 'one' });
+    item.draw = () => {
+      const marks = markUp(item);
+      const text = marks.map((part) => part.outerHTML ?? part).join('');
+      if (text !== item.drawn) { item.mark.replaceChildren(...marks); item.drawn = text; }
+      item.box.replaceChildren(...block(item, all.length === 1));
+      title.textContent = overall(all);
+    };
+    item.ask = async () => {
+      item.state = 'waiting';
+      item.draw();
+      try {
+        item.live = await call(`/api/live?claim=${encodeURIComponent(item.statement.slice(0, 400))}`);
+        item.state = 'done';
+      } catch (error) {
+        item.state = 'failed';
+        item.problem = error.plain ? error.message : 'The live check didn’t answer. The rest of this page still stands.';
+      }
+      if (mine === turn) item.draw();
+    };
   }
-  marked.replaceChildren(...all.flatMap(({ statement, data }, n) => [n ? ' ' : '', ...markUp(statement, data)]));
+  marked.replaceChildren(...all.flatMap((item, n) => [n ? ' ' : '', item.mark]));
   marked.hidden = false;
   box.hidden = true;
-  const ours = all.reduce((sum, { data }) => sum + data.size, 0);
-  const pages = new Map(all.filter(({ data }) => data.answer).map(({ data }) => [data.answer.url, data.pageSize]));
-  return [el('p', { className: 'verdict' }, summary),
-    ...all.map(({ statement, data }) => el('div', { className: 'one' }, el('p', { className: 'said' }, statement), all.length > 1 ? el('p', { className: 'ruling' }, RULING[data.verdict](data)) : null, evidence(data))),
-    reading(ours, [...pages.values()].reduce((sum, size) => sum + size, 0), pages.size)];
+  for (const item of all) {
+    if (item.data.verdict === 'pending' || (about.live && ((item.data.verdict === 'was_true' && item.data.was?.next) || item.data.verdict === 'not_found'))) void item.ask();
+    else item.draw();
+  }
+  const read = all.filter(({ data }) => data.answer);
+  const pages = new Map(read.map(({ data }) => [data.answer.url, data.pageSize]));
+  return [title, ...all.map((item) => item.box), reading(read.reduce((sum, { data }) => sum + data.size, 0), [...pages.values()].reduce((sum, size) => sum + size, 0), pages.size)];
 }
 function showFind(data) {
   if (data.status === 'not_found') return [el('p', { className: 'verdict' }, 'We don’t have a line that answers this.'), nothing(data)];
@@ -166,13 +238,16 @@ function nothing(data) {
 const sentences = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z@a-z])|\n+/).map((part) => part.trim()).filter((part) => /\w{2}/.test(part)).slice(0, 10);
 
 async function call(path) {
-  const response = await fetch(path, { signal: AbortSignal.timeout(25_000) });
+  const response = await fetch(path, { signal: AbortSignal.timeout(40_000) });
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error), { plain: true });
   return data;
 }
 
 let turn = 0;
+let about = { live: false };
+const asking = fetch('/api/about').then((response) => (response.ok ? response.json() : Promise.reject())).then((data) => { about = data; return data; });
+asking.catch(() => {});
 async function ask(text) {
   const mine = ++turn;
   box.hidden = false;
@@ -185,7 +260,7 @@ async function ask(text) {
     if (!parts.length) throw Object.assign(new Error('Write a full sentence, such as “Workers have a memory limit of 128 MB”.'), { plain: true });
     const shown = parts.length === 1 && isQuestion(parts[0])
       ? showFind(await call(`/api/find?q=${encodeURIComponent(parts[0])}`))
-      : showChecks.bind(null, await Promise.all(parts.map(async (statement) => ({ statement, data: await call(`/api/check?claim=${encodeURIComponent(statement.slice(0, 400))}`) }))));
+      : await asking.catch(() => {}).then(() => Promise.all(parts.map(async (statement) => ({ statement, data: await call(`/api/check?claim=${encodeURIComponent(statement.slice(0, 400))}`) })))).then((all) => () => showChecks(all, mine));
     if (mine !== turn) return;
     clearTimeout(wait);
     result.replaceChildren(...(typeof shown === 'function' ? shown() : shown).filter(Boolean));
@@ -216,7 +291,7 @@ box.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event
 marked.addEventListener('click', () => { marked.hidden = true; box.hidden = false; fit(); box.focus(); box.select(); });
 form.addEventListener('submit', (event) => { event.preventDefault(); const text = box.value.trim(); if (text) set(text); else box.focus(); });
 
-const TRIES = ['Turbopack maxMergeChunkSize defaults to 200000', 'What replaced middleware in Next.js?', 'Workers can run on 3 toasters'];
+const TRIES = ['express 4.17.1 has no known vulnerabilities', 'What replaced middleware in Next.js?', 'Workers can run on 3 toasters'];
 $('tries').append(...TRIES.map((text) => el('button', { type: 'button', onclick: () => set(text) }, text)));
 $('command').textContent = `claude mcp add --transport http still-true ${location.origin}/mcp`;
 $('copy').addEventListener('click', async () => {
@@ -231,7 +306,7 @@ if (first) box.value = first.slice(0, 1200);
 fit();
 ask(box.value);
 
-fetch('/api/about').then((response) => (response.ok ? response.json() : Promise.reject())).then((about) => {
+asking.then((about) => {
   const names = about.sources.map((source) => source.name);
   $('lately').replaceChildren(...about.recent.map((change) => el('li', {}, el('button', { type: 'button', onclick: () => set(change.before, true) },
     el('span', { className: 'when' }, short(change.on)),

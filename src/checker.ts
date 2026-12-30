@@ -1,4 +1,5 @@
 import type { Checked, Engine } from './engine.ts';
+import { flat, KNOWN, npmLatest } from './known.ts';
 import { covers, holes, judgeRelease, need, newer, releases, type Hole, type Need, type Release } from './live.ts';
 import { RouterError, type Reply, type Route, type Router } from './router.ts';
 import { sameValue, squash, values, words } from './text.ts';
@@ -36,11 +37,7 @@ export interface Live {
 }
 
 interface Repo { owner: string; repo: string; language: string; url: string }
-/** "Next.js", "next" and "nextjs" are one project. */
-const flat = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(?<=\w{2})js$/, '');
 const ECOSYSTEM: Record<string, string> = { JavaScript: 'npm', TypeScript: 'npm', Python: 'PyPI', Go: 'Go', Rust: 'crates.io', Ruby: 'RubyGems', Java: 'Maven', PHP: 'Packagist' };
-/** The few projects whose package has another name than the project. */
-const PACKAGE: Record<string, string> = { next: 'next', reactnative: 'react-native', vue: 'vue', express: 'express' };
 
 const step = (job: string, reply: Reply, note: string, link: string | null): Step => ({
   job, ok: true, service: reply.route.name, route: `${reply.route.method} ${reply.route.path}`, passed: reply.passed, note, link, tries: reply.tries, ms: reply.ms, at: reply.at, old: reply.old,
@@ -72,6 +69,8 @@ const latestRelease = (router: Router, repo: Repo): Promise<{ value: Release[]; 
 export interface Package { name: string; ecosystem: string }
 /** The name a package goes by where it is published, which is often not what people call it. */
 export function packageOf(project: string, version: string, repo: Repo | null): Package {
+  const known = KNOWN[flat(project)];
+  if (known?.npm) return { ecosystem: 'npm', name: known.npm };
   const ecosystem = ECOSYSTEM[repo?.language ?? ''] ?? 'npm';
   if (ecosystem === 'Go' && repo) {
     // Go puts the major version in the name. Without it, old warnings land on new releases.
@@ -79,7 +78,7 @@ export function packageOf(project: string, version: string, repo: Repo | null): 
     return { ecosystem, name: `github.com/${repo.owner}/${repo.repo}${major >= 2 ? `/v${major}` : ''}`.toLowerCase() };
   }
   const typed = /\s/.test(project) ? (repo?.repo ?? project.replace(/\s+/g, '-')) : project;
-  return { ecosystem, name: PACKAGE[flat(project)] ?? typed.toLowerCase().replace(/\.js$/, '') };
+  return { ecosystem, name: typed.toLowerCase().replace(/\.js$/, '') };
 }
 
 const askHoles = (router: Router, wanted: Package, version: string | null): Promise<{ value: Hole[]; reply: Reply }> =>
@@ -90,7 +89,7 @@ const askHoles = (router: Router, wanted: Package, version: string | null): Prom
 async function listHoles(router: Router, repo: Repo | null, project: string, version: string): Promise<{ value: Hole[]; reply: Reply; pack: Package; sure: boolean }> {
   const pack = packageOf(project, version, repo);
   const asked = await askHoles(router, pack, version);
-  const sure = asked.value.length > 0 || (repo !== null && (pack.ecosystem === 'Go' || flat(repo.repo) === flat(pack.name))) || (await askHoles(router, pack, null)).value.length > 0;
+  const sure = asked.value.length > 0 || KNOWN[flat(project)] !== undefined || (repo !== null && (pack.ecosystem === 'Go' || flat(repo.repo) === flat(pack.name))) || (await askHoles(router, pack, null)).value.length > 0;
   return { ...asked, pack, sure };
 }
 
@@ -116,16 +115,18 @@ const searchWeb = (router: Router, query: string): Promise<{ value: Page[]; repl
 const many = (n: number): string => `${n} known security ${n === 1 ? 'hole' : 'holes'}`;
 const empty = (): Live => ({ verdict: null, summary: '', evidence: [], swap: null, repeating: [], reading: [], steps: [] });
 
-async function askServices(router: Router, wanted: Need, statement: string): Promise<Live> {
+async function askServices(router: Router, wanted: Need, statement: string, npm: typeof npmLatest): Promise<Live> {
   const live = empty();
   const settle = (verdict: Live['verdict'], summary: string, evidence: Evidence[] = [], swap: Live['swap'] = null): Live => Object.assign(live, { verdict, summary, evidence, swap });
   const full = /^\d+\.\d+\.\d+/.test(wanted.version);
   // Finding the services takes the longest, so all of them are looked up at once.
   let unknown = false;
-  const repoAsked = findRepo(router, wanted.project).then((found) => {
-    live.steps.push(step(`Find the project called ${wanted.project}`, found.reply, `It is ${found.value.owner}/${found.value.repo}.`, found.value.url));
+  const sureOf = KNOWN[flat(wanted.project)];
+  const [owner, name] = (sureOf?.repo ?? '/').split('/') as [string, string];
+  const repoAsked = sureOf ? Promise.resolve<Repo>({ owner, repo: name, language: sureOf.language, url: `https://github.com/${sureOf.repo}` }) : findRepo(router, wanted.project).then((found) => {
+    live.steps.push(step(`Project called ${wanted.project}`, found.reply, `It is ${found.value.owner}/${found.value.repo}.`, found.value.url));
     return found.value;
-  }).catch((error: unknown) => { live.steps.push(failed(`Find the project called ${wanted.project}`, error)); unknown = error instanceof RouterError && error.trouble === 'nothing'; return null; });
+  }).catch((error: unknown) => { live.steps.push(failed(`Project called ${wanted.project}`, error)); unknown = error instanceof RouterError && error.trouble === 'nothing'; return null; });
   void router.discover('get the latest release of a GitHub repository', ['owner', 'repo']).catch(() => {});
   if (full) void router.discover('find known vulnerabilities for a package version', []).catch(() => {});
   const repo = await repoAsked;
@@ -135,15 +136,24 @@ async function askServices(router: Router, wanted: Need, statement: string): Pro
     repo ? latestRelease(router, repo) : Promise.reject(new RouterError('no_route', 'We need to know the project first.')),
     full ? listHoles(router, repo, wanted.project, wanted.version) : Promise.resolve(null),
   ]);
-  const got = listed.status === 'fulfilled' ? judgeRelease(listed.value.value, wanted.version) : null;
-  if (repo) live.steps.push(listed.status === 'fulfilled' ? step('Look up its latest release', listed.value.reply, `It is ${got!.latest!.version}, released on ${got!.latest!.on}.`, got!.latest!.url) : failed('Look up its latest release', listed.reason));
+  let got = listed.status === 'fulfilled' ? judgeRelease(listed.value.value, wanted.version) : null;
+  if (repo) live.steps.push(listed.status === 'fulfilled' ? step('Latest release', listed.value.reply, `It is ${got!.latest!.version}, released on ${got!.latest!.on}.`, got!.latest!.url) : failed('Latest release', listed.reason));
+  // The backup for a busy release service, and it says so.
+  if (!got && sureOf?.npm) {
+    const version = await npm(sureOf.npm);
+    if (version) {
+      const url = `https://www.npmjs.com/package/${sureOf.npm}`;
+      got = judgeRelease([{ version, on: '', url }], wanted.version);
+      live.steps.push({ job: 'Latest release, from the npm registry instead', ok: true, service: 'npm', route: 'GET /-/package/{name}/dist-tags', passed: [], note: `The latest release there is ${version}.`, link: url, tries: 1, ms: 0, at: new Date().toISOString(), old: false });
+    }
+  }
   const looked = known.status === 'fulfilled' ? known.value : null;
   const bad = looked && (looked.sure || looked.value.length) ? looked.value : null;
   const named = looked ? `${looked.pack.ecosystem} package ${looked.pack.name}` : '';
-  if (known.status === 'rejected') live.steps.push(failed(`Look for security holes in ${wanted.version}`, known.reason));
-  else if (looked) live.steps.push(step(`Look for security holes in ${wanted.version}`, looked.reply, !bad ? `Nothing is on record for the ${named}, but we can’t confirm that’s its name.` : bad.length ? `The ${named} has ${many(bad.length)}.` : `None on record for the ${named}.`, bad?.[0]?.url ?? null));
+  if (known.status === 'rejected') live.steps.push(failed(`Security holes in ${wanted.version}`, known.reason));
+  else if (looked) live.steps.push(step(`Security holes in ${wanted.version}`, looked.reply, !bad ? `Nothing is on record for the ${named}, but we can’t confirm that’s its name.` : bad.length ? `The ${named} has ${many(bad.length)}.` : `None on record for the ${named}.`, bad?.[0]?.url ?? null));
 
-  const latest: Evidence[] = got?.latest ? [{ when: got.latest.on, line: `${wanted.project} ${got.latest.version} is the latest release.`, url: got.latest.url, label: 'See the release' }] : [];
+  const latest: Evidence[] = got?.latest ? [{ when: got.latest.on || null, line: `${wanted.project} ${got.latest.version} is the latest release.`, url: got.latest.url, label: 'See the release' }] : [];
   const found: Evidence[] = (bad ?? []).slice(0, 5).map((hole) => ({ when: hole.on, line: `${hole.summary.replace(/\.$/, '')}.${hole.severity ? ` Rated ${hole.severity}.` : ''}${hole.fixed ? ` Fixed in ${hole.fixed}.` : ''}`, url: hole.url, label: hole.id }));
 
   if (wanted.kind === 'holes') {
@@ -190,7 +200,7 @@ async function askWeb(router: Router, checked: Checked, statement: string): Prom
   const label = today ? today.line.split(' | ')[0]!.split(': ').at(-1)! : '';
   const topic = [...new Set(statement.replace(/\$?\d[\d,.]*\s?(?:[KMGT]i?B|ms|%)?/gi, ' ').match(/[A-Za-z][\w.-]+/g) ?? [])].filter((word) => !/^(can|be|up|to|the|on|is|are|has|have|of|an?|by|default|defaults|in|for)$/i.test(word.replace(/\.$/, '')));
   const query = today ? squash(`${today.source} ${label.length < 40 ? label : ''} ${topic.join(' ')} limit`).replace(/\.(?= |$)/g, '') : statement;
-  const job = today ? 'Search the web for the same thing' : 'Search the web for pages about it';
+  const job = today ? 'The same thing on the web' : 'Pages about it on the web';
   try {
     const { value, reply } = await searchWeb(router, query);
     // The docs' own old copies are old on purpose, so they are not counted against anyone.
@@ -215,7 +225,7 @@ async function askWeb(router: Router, checked: Checked, statement: string): Prom
 /** Whether a statement needs a live service to be settled at all. */
 export const needsLive = (statement: string): boolean => need(statement) !== null;
 
-export async function checkLive(engine: Engine, router: Router, statement: string): Promise<Live> {
+export async function checkLive(engine: Engine, router: Router, statement: string, npm = npmLatest): Promise<Live> {
   const wanted = need(statement);
-  return wanted ? askServices(router, wanted, statement) : askWeb(router, engine.check(statement), statement);
+  return wanted ? askServices(router, wanted, statement, npm) : askWeb(router, engine.check(statement), statement);
 }

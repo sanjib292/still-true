@@ -77,7 +77,15 @@ export interface Hole { id: string; summary: string; on: string; severity: strin
 export function holes(body: unknown, version = '0'): Hole[] {
   const list = (body as { vulns?: Record<string, unknown>[] } | null)?.vulns;
   if (!Array.isArray(list)) return [];
-  return list.map((entry) => {
+  // The same hole is often listed twice, under two names that point at each other.
+  const seen = new Set<string>();
+  const once = list.filter((entry) => {
+    const names = [String(entry['id'] ?? ''), ...((entry['aliases'] ?? []) as string[])];
+    const known = names.some((name) => seen.has(name));
+    for (const name of names) seen.add(name);
+    return !known;
+  });
+  return once.map((entry) => {
     const affected = (entry['affected'] ?? []) as { ranges?: { events?: { fixed?: string }[] }[] }[];
     const fixed = affected.flatMap((item) => item.ranges ?? []).flatMap((range) => range.events ?? []).map((event) => event.fixed).filter((value): value is string => /^\d+(\.\d+)*$/.test(value ?? ''));
     const id = String(entry['id'] ?? '');
