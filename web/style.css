@@ -70,7 +70,7 @@ button { font: inherit; cursor: pointer; }
 .tries button:hover { text-decoration-thickness: 2px; }
 
 /* One part of the sheet for each sentence. */
-.said { margin: 0 0 18px; font-weight: 700; font-size: 1.1875rem; max-width: 62ch; }
+.one .said { margin: 0 0 18px; font-weight: 700; font-size: 1.1875rem; max-width: 62ch; }
 .one + .one { margin-top: 38px; padding-top: 34px; border-top: 1px solid var(--line); }
 .one .ruling { margin: 0 0 18px; max-width: 62ch; }
 .one:only-of-type .said { display: none; }
