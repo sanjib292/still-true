@@ -1,0 +1,59 @@
+import type { Engine } from './engine.ts';
+import { answer } from './mcp.ts';
+
+const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
+const LONGEST = 400;
+
+/** A gentle limit for each visitor, so one script cannot take the engine from everybody. */
+export function limiter(perMinute: number, now = Date.now): (who: string) => boolean {
+  const seen = new Map<string, { count: number; until: number }>();
+  return (who) => {
+    const time = now();
+    if (seen.size > 5000) for (const [key, entry] of seen) if (entry.until < time) seen.delete(key);
+    const entry = seen.get(who);
+    if (!entry || entry.until < time) { seen.set(who, { count: 1, until: time + 60_000 }); return true; }
+    return ++entry.count <= perMinute;
+  };
+}
+
+/** Takes a web Request and gives a web Response, so it runs on Node and on any host. */
+export function createApp(engine: Engine, allow = limiter(120)): (request: Request) => Promise<Response> {
+  const json = (body: unknown, status = 200, more: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...more } });
+  const problem = (status: number, message: string, more: Record<string, string> = {}): Response => json({ error: message }, status, more);
+  return async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, '');
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-session-id' } });
+    const who = (request.headers.get('x-forwarded-for') ?? 'local').split(',')[0]?.trim() || 'local';
+    if (!allow(who)) return problem(429, 'That is more than 120 lookups in a minute. Wait a minute and try again.', { 'retry-after': '60' });
+
+    if (path === '/mcp') {
+      if (request.method !== 'POST') return problem(405, 'Send MCP messages with POST.', { allow: 'POST' });
+      const body = await request.text();
+      if (body.length > 20_000) return problem(413, 'That message is too long.');
+      let message: unknown;
+      try { message = JSON.parse(body); } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'That is not valid JSON.' } }, 400); }
+      const reply = answer(engine, message as Parameters<typeof answer>[1]);
+      return reply ? json(reply) : new Response(null, { status: 202 });
+    }
+    if (request.method !== 'GET') return problem(405, 'Use GET.', { allow: 'GET' });
+    const text = (name: string): string => (url.searchParams.get(name) ?? '').trim();
+    const cache = { 'cache-control': 'public, max-age=300' };
+    if (path === '/api/find' || path === '/api/check') {
+      const name = path === '/api/find' ? 'q' : 'claim';
+      const input = text(name);
+      if (!input) return problem(400, `Add ?${name}= with ${name === 'q' ? 'a question' : 'a statement'}.`);
+      if (input.length > LONGEST) return problem(400, `Keep it under ${LONGEST} characters.`);
+      if (name === 'claim') return json(engine.check(input), 200, cache);
+      const since = text('changedSince');
+      if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) return problem(400, 'Write changedSince as YYYY-MM-DD.');
+      return json(engine.find(input, since ? { changedSince: since } : {}), 200, cache);
+    }
+    if (path === '/api/open') {
+      const found = engine.open(text('id'));
+      return found ? json(found, 200, cache) : problem(404, 'No line has that id. Ids change when a page changes, so search again.');
+    }
+    if (path === '/api/about') return json({ ...engine.stats, sources: engine.sources, recent: engine.recent() }, 200, cache);
+    return problem(404, 'Nothing lives at this address.');
+  };
+}

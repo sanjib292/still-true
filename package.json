@@ -4,11 +4,17 @@
   "private": true,
   "description": "A search engine for coding agents: the exact line, or an honest no.",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "fetch": "node src/fetch-source.ts",
     "index": "node src/build-index.ts",
     "start": "node src/server.ts",
     "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }

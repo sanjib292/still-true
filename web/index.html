@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Still True: check what your agent believes about the docs</title>
+<meta name="description" content="A search engine for coding agents. It gives the exact line from today's docs, the line it replaced and the day it changed. Or an honest no.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#statement">Skip to the check</a>
+<header class="top">
+  <a class="name" href="/">Still True</a>
+  <nav aria-label="Page">
+    <a href="#agents">Use it in your agent</a>
+    <a href="#limits">What it won’t do</a>
+  </nav>
+</header>
+
+<main>
+  <form id="ask" class="ask" autocomplete="off">
+    <label for="statement">Write something your agent believes about the docs, or ask a question.</label>
+    <div class="sheet">
+      <textarea id="statement" name="statement" rows="1" maxlength="400" spellcheck="false" required>The default image loader fetches source images up to 300 MB</textarea>
+      <button type="button" id="marked" class="marked" hidden aria-label="Edit the statement"></button>
+    </div>
+    <div class="act">
+      <button type="submit" id="go">Check it</button>
+      <p class="tries">Try <span id="tries"></span></p>
+    </div>
+  </form>
+
+  <section id="result" class="result" aria-live="polite" aria-busy="false"></section>
+
+  <section class="lately" aria-labelledby="lately-title">
+    <h2 id="lately-title">These figures changed on the docs lately</h2>
+    <p class="note">Each one is a real edit to a public page. Pick one to check what it said before.</p>
+    <ul id="lately" class="changes"><li class="wait">Loading the latest edits</li></ul>
+  </section>
+
+  <section id="agents" class="agents" aria-labelledby="agents-title">
+    <h2 id="agents-title">Use it in your agent</h2>
+    <p>It speaks MCP, so Claude Code, Cursor and others can call it. Your agent gets three tools: <b>check</b> a statement, <b>find</b> a line, <b>open</b> the lines around it. No account needed.</p>
+    <div class="command"><code id="command"></code><button type="button" id="copy">Copy</button></div>
+    <p>Then add one line to your project’s instructions: “Before you state a limit, default, price or version, check it with still-true.”</p>
+  </section>
+
+  <section id="limits" class="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">What it won’t do</h2>
+    <ul>
+      <li>It doesn’t guess. If no line covers your question, it says so and names the words it couldn’t match.</li>
+      <li>It compares figures, not meaning. A statement without a number gets the closest line and no verdict.</li>
+      <li>It reads <span id="covers">public docs</span>, and nothing else. <span id="history"></span></li>
+      <li>It calls no AI model. The same question always gets the same answer.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p id="credit">Quotes come from public documentation under open licences.</p>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

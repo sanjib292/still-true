@@ -1,0 +1,30 @@
+import type { Checked, Found, Hit, NotFound } from './engine.ts';
+
+/** Short plain text for an agent. Page text always sits between quote marks, as data. */
+const quote = (text: string): string => `"${text.replace(/"/g, "'")}"`;
+const since = (hit: Hit): string => (hit.since ? `on the page since ${hit.since}` : `on the page since ${hit.historyFrom} or earlier`);
+const source = (hit: Hit): string => `${hit.page}${hit.heading ? `, ${hit.heading}` : ''}: ${hit.url} (${since(hit)}, read ${hit.readOn})`;
+
+export function sayFound(result: Found | NotFound): string {
+  if (result.status === 'not_found') {
+    return [`NOT FOUND. ${result.reason}`, result.missing.length ? `Not covered: ${result.missing.join(', ')}.` : '', result.closest ? `Closest page: ${result.closest.url}` : '', 'Do not guess an answer from this.'].filter(Boolean).join('\n');
+  }
+  const { answer } = result;
+  const was = answer.was[0];
+  return [
+    `${quote(answer.line)}`, source(answer),
+    was ? `Until ${was.until} it said: ${quote(was.line)}` : '',
+    `Line id: ${answer.id}`,
+  ].filter(Boolean).join('\n');
+}
+
+export function sayChecked(result: Checked): string {
+  const title = { still_true: 'STILL TRUE', was_true: 'WAS TRUE, NOT NOW', says_otherwise: 'THE PAGE SAYS OTHERWISE', no_figure: 'NO VERDICT', not_found: 'NOT FOUND' }[result.verdict];
+  return [
+    `${title}. ${result.summary}`,
+    result.was ? `Then: ${quote(result.was.line)}` : '',
+    result.answer ? `Now: ${quote(result.answer.line)}\n${source(result.answer)}` : '',
+    result.was && !result.answer ? `Page: ${result.was.url}` : '',
+    result.verdict === 'not_found' ? 'Do not repeat the statement as a fact.' : '',
+  ].filter(Boolean).join('\n');
+}

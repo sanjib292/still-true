@@ -29,7 +29,7 @@ export interface Found { status: 'found'; answer: Hit; others: Hit[]; size: numb
 export interface NotFound { status: 'not_found'; reason: string; missing: string[]; closest: { page: string; url: string } | null; size: number }
 export type Verdict = 'still_true' | 'was_true' | 'says_otherwise' | 'no_figure' | 'not_found';
 export interface Checked {
-  verdict: Verdict; summary: string; answer: Hit | null; was: (Was & { url: string; page: string; next: string | null }) | null; missing: string[]; size: number;
+  verdict: Verdict; summary: string; answer: Hit | null; pageSize: number; was: (Was & { url: string; page: string; next: string | null }) | null; missing: string[]; size: number;
 }
 
 interface Doc { page: PageRecord; source: SourceInfo; line: Line | null; past: Past | null; owner: Line | null; length: number }
@@ -165,8 +165,9 @@ export class Engine {
   check(claim: string): Checked {
     const facts = values(claim);
     const subject = [...new Set(words(claim))].filter((term) => !/^\d/.test(term));
+    let pageSize = 0;
     const result = (verdict: Verdict, summary: string, answer: Hit | null, missing: string[] = [], was: Checked['was'] = null): Checked =>
-      ({ verdict, summary, answer, was, missing, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
+      ({ verdict, summary, answer, was, missing, pageSize: answer ? pageSize : 0, size: roughSize((was?.line ?? '') + (answer?.line ?? '')) });
     if (subject.length < 2) return result('not_found', 'Say what the statement is about, in a few more words.', null, subject);
 
     const text = (doc: Doc): string => (doc.line ?? doc.past)!.text;
@@ -179,7 +180,10 @@ export class Engine {
     const now = candidates.filter((entry) => entry.doc.line);
     const top = now[0];
     if (!top || top.covered < 0.55) return result('not_found', 'No page in the index says this, now or before.', null, subject.filter((term) => !top?.matched.has(term)));
-    const current = (entry: { doc: Doc }): Hit => this.hit(entry.doc, entry.doc.line as Line);
+    const current = (entry: { doc: Doc }): Hit => {
+      pageSize = Math.ceil(entry.doc.page.chars / 4);
+      return this.hit(entry.doc, entry.doc.line as Line);
+    };
     if (!facts.length) return result('no_figure', 'There is no figure here to compare, so read the closest line yourself.', current(top));
 
     const best = (candidates[0] as { score: number }).score;
@@ -189,6 +193,7 @@ export class Engine {
     if (stands && !(old && old.score > stands.score * 1.15)) return result('still_true', 'The page says this today.', current(stands));
     if (old?.doc.past) {
       const { past, owner, page, source } = old.doc;
+      pageSize = Math.ceil(page.chars / 4);
       const was = { line: past.text, from: past.from, until: past.until, edit: `https://github.com/${source.repo}/commit/${past.commit}`, url: page.url, page: page.title, next: owner?.text ?? null };
       return owner
         ? result('was_true', `The page said this until ${past.until}. It now says something else.`, this.hit(old.doc, owner), [], was)
@@ -207,6 +212,26 @@ export class Engine {
     if (/\/(upgrading|migrating|migrate|migration|changelog|release-notes|codemods|blog|faq|examples?|tutorials?)\b/.test(doc.page.url)) trust *= 0.6;
     if (/\b(previous(ly)?|formerly|used to|back to|earlier versions?|prior to|no longer|was changed|for example|e\.g\.)\b/i.test(text)) trust *= 0.7;
     return trust;
+  }
+
+  /** The newest edits that changed a figure: proof that pages move, and things to try. */
+  recent(limit = 6): { before: string; after: string; on: string; page: string; url: string; source: string }[] {
+    const out: { before: string; after: string; on: string; page: string; url: string; source: string }[] = [];
+    const newest = this.docs.filter((doc) => doc.past && doc.owner?.past[0] === doc.past && doc.past.text.length < 170 && doc.owner.text.length < 190)
+      .sort((a, b) => b.past!.until.localeCompare(a.past!.until));
+    const used = new Set<string>();
+    for (const doc of newest) {
+      const before = doc.past!.text;
+      const after = doc.owner!.text;
+      const old = values(before);
+      const now = values(after);
+      const moved = old.filter((value) => !now.some((other) => sameValue(value, other)));
+      if (used.has(doc.page.url) || old.length !== now.length || moved.length !== 1 || !moved[0]?.unit || /version|v\d|20\d\d|^total\b|quantity/i.test(before)) continue;
+      used.add(doc.page.url);
+      out.push({ before, after, on: doc.past!.until, page: doc.page.title, url: doc.page.url, source: doc.source.name });
+      if (out.length === limit) break;
+    }
+    return out;
   }
 
   /** A line with its neighbours, for an agent that needs a little more. */
