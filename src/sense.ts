@@ -87,6 +87,9 @@ export const lesson = (url: string): boolean => /getting-?started|get-started|tu
 export const aside = (url: string): boolean => lesson(url) || /migrat|manage-your-usage/i.test(path(url));
 export const advice = (line: string): boolean => /^\W*(make|use|set|choose|pick|try|consider|we recommend|avoid|add|keep|run)\b|\brecommend/i.test(line);
 
-export const agrees = (claim: string, line: string): boolean => sameDirection(claim, line) && sameRate(claim, line) && sameUser(claim, line);
+/** "Billed for every 10ms" is a billing step, not a limit. */
+export const billing = (claim: string, line: string): boolean => /\b(billed|charged|metered|rounded up)\b/i.test(line) && !/\b(bill\w*|charg\w*|cost\w*|pric\w*|pay\w*|meter\w*|round\w*)\b|\$/i.test(claim);
+
+export const agrees = (claim: string, line: string): boolean => !billing(claim, line) && sameDirection(claim, line) && sameRate(claim, line) && sameUser(claim, line);
 export const gaveAny = (found: Value[], facts: Value[]): boolean => facts.every((fact) => found.some((value) => sameValue(fact, value)));
 export const sameKind = (found: Value[], facts: Value[]): boolean => facts.some((fact) => found.some((value) => kindOf(value) === kindOf(fact)));

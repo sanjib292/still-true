@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { defaultOf, denies, figuresFor, sameDirection, sameRate } from '../src/sense.ts';
+import { billing, defaultOf, denies, figuresFor, sameDirection, sameRate } from '../src/sense.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -59,6 +59,7 @@ test('a line about another plan settles nothing', () => {
 test('periods, minimums, denials and defaults must match', () => {
   assert.ok(!sameRate('100,000 requests per minute', 'a daily limit of 100,000 requests'));
   assert.ok(sameRate('100,000 requests per day', '100,000/day'));
+  assert.ok(billing('gets 10 ms of CPU time', 'You are billed for every 10ms') && !billing('is billed every 10 ms', 'You are billed for every 10ms'));
   assert.ok(!sameRate('100 pulls per hour', 'Pull rate limit per 6 hours: 100'));
   assert.ok(!sameDirection('must be at least 25 MiB', 'Value size limit: 25 MiB'));
   assert.ok(sameDirection('needs 20.9 or newer', 'Minimum version: 20.9'));
