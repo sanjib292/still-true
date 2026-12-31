@@ -34,8 +34,8 @@
     "note": "It is 5.3.0, released on 2026-10-09.",
     "link": "https://github.com/expressjs/express/releases/tag/v5.3.0",
     "tries": 1,
-    "ms": 2507,
-    "at": "2026-12-30T16:26:25.499Z",
+    "ms": 3221,
+    "at": "2026-12-31T05:03:18.677Z",
     "old": false,
     "covered": ""
    },
@@ -45,14 +45,13 @@
     "service": "OSV",
     "route": "POST /v1/query",
     "passed": [
-     "Exa needs an account",
-     "OpenAlex needs an account"
+     "Exa needs an account"
     ],
     "note": "The npm package express has 2 known security holes.",
     "link": "https://osv.dev/vulnerability/GHSA-rv95-896h-c2vc",
     "tries": 1,
-    "ms": 4249,
-    "at": "2026-12-30T16:26:27.219Z",
+    "ms": 4250,
+    "at": "2026-12-31T05:03:19.692Z",
     "old": false,
     "covered": ""
    }
@@ -78,8 +77,8 @@
     "note": "No page covers the same words either.",
     "link": null,
     "tries": 1,
-    "ms": 6650,
-    "at": "2026-12-30T16:26:34.161Z",
+    "ms": 4495,
+    "at": "2026-12-31T05:03:24.400Z",
     "old": false,
     "covered": ""
    }
@@ -95,11 +94,6 @@
     "url": "https://dev.to/alexmyronov/cloudflare-workers-new-age-computing-40k0",
     "site": "dev.to",
     "quote": "A Worker's code size is limited to 3 MB after compression on the free plan and 10 MB on the paid plan."
-   },
-   {
-    "url": "https://community.cloudflare.com/t/cloudflare-pages-ci-cd-deploy-error-your-worker-exceeded-the-size-limit-of-3-mib/800436",
-    "site": "community.cloudflare.com",
-    "quote": "Please upgrade to a paid plan to deploy Workers up to 10 MiB."
    }
   ],
   "reading": [],
@@ -113,11 +107,11 @@
      "Firecrawl needs an account",
      "Spotify Web API needs an account"
     ],
-    "note": "2 of 5 pages still give the old figure.",
+    "note": "1 of 5 pages still gives the old figure.",
     "link": null,
     "tries": 1,
-    "ms": 2827,
-    "at": "2026-12-30T16:26:37.053Z",
+    "ms": 3418,
+    "at": "2026-12-31T05:03:27.916Z",
     "old": false,
     "covered": ""
    }
@@ -152,8 +146,8 @@
     "note": "It is 16.5.3, released on 2026-12-17.",
     "link": "https://github.com/vercel/next.js/releases/tag/v16.5.3",
     "tries": 1,
-    "ms": 528,
-    "at": "2026-12-30T16:26:37.586Z",
+    "ms": 510,
+    "at": "2026-12-31T05:03:28.428Z",
     "old": false,
     "covered": ""
    }
@@ -206,8 +200,8 @@
     "note": "It is 4.18.1, released on 2026-04-01.",
     "link": "https://github.com/lodash/lodash/releases/tag/4.18.1",
     "tries": 1,
-    "ms": 532,
-    "at": "2026-12-30T16:26:38.118Z",
+    "ms": 515,
+    "at": "2026-12-31T05:03:28.943Z",
     "old": false,
     "covered": ""
    },
@@ -217,14 +211,13 @@
     "service": "OSV",
     "route": "POST /v1/query",
     "passed": [
-     "OpenAlex needs an account",
      "Exa needs an account"
     ],
     "note": "The npm package lodash has 4 known security holes.",
     "link": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm",
     "tries": 1,
-    "ms": 677,
-    "at": "2026-12-30T16:26:38.262Z",
+    "ms": 649,
+    "at": "2026-12-31T05:03:29.078Z",
     "old": false,
     "covered": ""
    }
@@ -260,15 +253,15 @@
     "service": "Exa",
     "route": "POST /search",
     "passed": [
-     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web",
      "Firecrawl needs an account",
-     "Jina AI Reader does not search the web"
+     "Spotify Web API does not search the web"
     ],
     "note": "Read lines from 10 of its pages.",
     "link": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html",
     "tries": 1,
-    "ms": 2897,
-    "at": "2026-12-30T18:03:37.000Z",
+    "ms": 2208,
+    "at": "2026-12-31T05:03:34.621Z",
     "old": false,
     "covered": ""
    },
@@ -278,15 +271,15 @@
     "service": "Exa",
     "route": "POST /search",
     "passed": [
-     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web",
      "Firecrawl needs an account",
-     "Jina AI Reader does not search the web"
+     "Spotify Web API does not search the web"
     ],
     "note": "Read lines from 8 of its pages.",
     "link": "https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-s3-maximum-object-size-50-tb/",
     "tries": 1,
-    "ms": 1985,
-    "at": "2026-12-30T18:03:37.000Z",
+    "ms": 2143,
+    "at": "2026-12-31T05:03:34.621Z",
     "old": false,
     "covered": ""
    }
@@ -295,14 +288,13 @@
    "maker": "AWS",
    "services": 5,
    "skipped": [
-    "Spotify Web API does not search the web",
+    "Jina AI Reader does not search the web",
     "Firecrawl needs an account",
-    "Jina AI Reader does not search the web"
+    "Spotify Web API does not search the web"
    ],
    "calls": 2,
-   "ms": 5176
-  },
-  "about": true
+   "ms": 4476
+  }
  },
  "aws lambda functions time out after 15 minutes at most": {
   "verdict": "was_true",
@@ -316,9 +308,9 @@
    },
    {
     "when": null,
-    "line": "The default value for this setting is 3 seconds, but you can adjust this in increments of 1 second up to a maximum value of 1,800 seconds (30 minutes).",
-    "url": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
-    "label": "Configure Lambda Event Function timeout - AWS Lambda"
+    "line": "Function timeout | 1,800 seconds (30 minutes).",
+    "url": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html",
+    "label": "Lambda quotas - AWS Lambda"
    }
   ],
   "swap": {
@@ -335,13 +327,14 @@
     "route": "POST /search",
     "passed": [
      "Firecrawl needs an account",
-     "Spotify Web API does not search the web"
+     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web"
     ],
     "note": "Read lines from 10 of its pages.",
     "link": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
     "tries": 1,
-    "ms": 2145,
-    "at": "2026-12-30T18:03:37.000Z",
+    "ms": 1944,
+    "at": "2026-12-31T05:03:40.508Z",
     "old": false,
     "covered": ""
    },
@@ -352,13 +345,14 @@
     "route": "POST /search",
     "passed": [
      "Firecrawl needs an account",
-     "Spotify Web API does not search the web"
+     "Spotify Web API does not search the web",
+     "Jina AI Reader does not search the web"
     ],
     "note": "Read lines from 8 of its pages.",
     "link": "https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/",
     "tries": 1,
     "ms": 2363,
-    "at": "2026-12-30T18:03:37.000Z",
+    "at": "2026-12-31T05:03:40.508Z",
     "old": false,
     "covered": ""
    }
@@ -368,12 +362,12 @@
    "services": 5,
    "skipped": [
     "Firecrawl needs an account",
-    "Spotify Web API does not search the web"
+    "Spotify Web API does not search the web",
+    "Jina AI Reader does not search the web"
    ],
    "calls": 2,
-   "ms": 4924
-  },
-  "about": true
+   "ms": 4739
+  }
  },
  "sqs messages can be up to 256 kb": {
   "verdict": "was_true",
@@ -384,6 +378,12 @@
     "line": "Amazon Simple Queue Service (Amazon SQS) has increased the maximum message payload size from 256 KiB to 1 MiB, enabling customers to send and receive larger messages through their Amazon SQS standard and FIFO queues.",
     "url": "https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-sqs-max-payload-size-1mib/",
     "label": "Amazon SQS increases maximum message payload size to 1 MiB - AWS"
+   },
+   {
+    "when": null,
+    "line": "The maximum allowed individual message size and the maximum total payload size (the sum of the individual lengths of all of the batched messages) are both 1 MiB 1,048,576 bytes.",
+    "url": "https://docs.aws.amazon.com/boto3/latest/reference/services/sqs/client/send_message_batch.html",
+    "label": "send_message_batch - Boto3 1.45.10 documentation"
    }
   ],
   "swap": {
@@ -399,15 +399,15 @@
     "service": "Exa",
     "route": "POST /search",
     "passed": [
-     "Spotify Web API does not search the web",
      "Jina AI Reader does not search the web",
+     "Spotify Web API does not search the web",
      "Firecrawl needs an account"
     ],
     "note": "Read lines from 10 of its pages.",
     "link": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
     "tries": 1,
     "ms": 1985,
-    "at": "2026-12-30T18:03:37.000Z",
+    "at": "2026-12-31T05:03:45.423Z",
     "old": false,
     "covered": ""
    },
@@ -417,15 +417,15 @@
     "service": "Exa",
     "route": "POST /search",
     "passed": [
-     "Spotify Web API does not search the web",
      "Jina AI Reader does not search the web",
+     "Spotify Web API does not search the web",
      "Firecrawl needs an account"
     ],
     "note": "Read lines from 8 of its pages.",
     "link": "https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-sqs-max-payload-size-1mib/",
     "tries": 1,
-    "ms": 2047,
-    "at": "2026-12-30T18:03:37.000Z",
+    "ms": 2221,
+    "at": "2026-12-31T05:03:45.423Z",
     "old": false,
     "covered": ""
    }
@@ -434,14 +434,13 @@
    "maker": "AWS",
    "services": 5,
    "skipped": [
-    "Spotify Web API does not search the web",
     "Jina AI Reader does not search the web",
+    "Spotify Web API does not search the web",
     "Firecrawl needs an account"
    ],
    "calls": 2,
-   "ms": 4038
-  },
-  "about": true
+   "ms": 3783
+  }
  },
  "shopify products are limited to 100 variants each": {
   "verdict": "was_true",
@@ -449,20 +448,20 @@
   "evidence": [
    {
     "when": "2025-10-01",
-    "line": "mutations now enforce validation limits on inventory quantities as part of supporting the increased variant limit from 100 to 2048 variants per product.",
-    "url": "https://shopify.dev/changelog/posts/inventoryquantities-limit-in-mutations",
-    "label": "productVariantsBulkCreate and productVariantsBulkUpdate mutations now validate inventoryQuantities limits - Shopify developer changelog"
+    "line": "Support for larger products: The mutation now supports products with up to 2,048 variants for merchants on all plans, a significant increase from the previous limit of 100 variants. This enables apps to manage more complex products and support merchants",
+    "url": "https://shopify.dev/changelog/posts/dynamic-complexity-cost-for-productset-mutation",
+    "label": "Dynamic complexity cost for productSet mutation - Shopify developer changelog"
    },
    {
     "when": null,
-    "line": "You can create up to 2,048 variants for a product.",
-    "url": "https://help.shopify.com/en/manual/products/variants/add-variants",
-    "label": "Shopify Help Center | Adding variants"
+    "line": "Note: By default, stores have a limit of 2048 product variants for each product.",
+    "url": "https://shopify.dev/docs/api/admin-graphql/2026-07/mutations/productSet",
+    "label": "productSet"
    }
   ],
   "swap": {
    "from": "100",
-   "to": "2,048"
+   "to": "2048"
   },
   "repeating": [],
   "reading": [],
@@ -474,13 +473,14 @@
     "route": "POST /search",
     "passed": [
      "Spotify Web API does not search the web",
-     "Firecrawl needs an account"
+     "Firecrawl needs an account",
+     "Jina AI Reader does not search the web"
     ],
-    "note": "Read lines from 6 of its pages.",
-    "link": "https://shopify.dev/changelog/posts/the-product-variant-limit-is-now-2048-for-all-merchants",
+    "note": "Read lines from 7 of its pages.",
+    "link": "https://help.shopify.com/en/manual/products/variants/add-variants",
     "tries": 1,
-    "ms": 2079,
-    "at": "2026-12-30T19:23:38.000Z",
+    "ms": 2133,
+    "at": "2026-12-31T05:03:51.626Z",
     "old": false,
     "covered": ""
    },
@@ -491,13 +491,14 @@
     "route": "POST /search",
     "passed": [
      "Spotify Web API does not search the web",
-     "Firecrawl needs an account"
+     "Firecrawl needs an account",
+     "Jina AI Reader does not search the web"
     ],
-    "note": "Read lines from 4 of its pages.",
+    "note": "Read lines from 5 of its pages.",
     "link": "https://shopify.dev/changelog/posts/the-product-variant-limit-is-now-2048-for-all-merchants",
     "tries": 1,
-    "ms": 2027,
-    "at": "2026-12-30T19:23:38.000Z",
+    "ms": 2874,
+    "at": "2026-12-31T05:03:51.626Z",
     "old": false,
     "covered": ""
    }
@@ -507,11 +508,11 @@
    "services": 5,
    "skipped": [
     "Spotify Web API does not search the web",
-    "Firecrawl needs an account"
+    "Firecrawl needs an account",
+    "Jina AI Reader does not search the web"
    ],
    "calls": 2,
-   "ms": 6005
-  },
-  "about": true
+   "ms": 4992
+  }
  }
 }
