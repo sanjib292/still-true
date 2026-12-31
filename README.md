@@ -9,7 +9,7 @@ Paste what an agent just told you. Every sentence is checked, wrong figures are 
 ![Four sentences checked, all four corrected](docs/still-true.png)
 
 **Live demo:** https://still-true-docs.vercel.app
-**Video:** coming.
+**Video:** [70 seconds, live search through Produck](https://youtu.be/pOCmmxj5aQ0)
 
 ## What Produck does here
 
